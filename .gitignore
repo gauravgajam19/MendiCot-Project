@@ -1,0 +1,54 @@
+# Python virtual environment
+venv/
+.venv/
+ENV/
+
+# Python cache
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Environment files
+.env
+.env.local
+.env.production
+
+# Secrets
+secret.key
+credentials.json
+firebase-admin.json
+service-account.json
+
+# Database local files
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+logs/
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Docker temporary files
+docker-data/
+*.pid
+
+# Node modules
+node_modules/
+**/node_modules/
+
+# Build/cache
+dist/
+build/
+.cache/
+
+# Testing temp files
+coverage/
+.pytest_cache/
