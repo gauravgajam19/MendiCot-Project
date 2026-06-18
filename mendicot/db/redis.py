@@ -27,13 +27,19 @@ async def init_redis():
             
     logger.info(f"Initializing Redis client with URL: {logged_url}")
     
-    redis_client = redis.from_url(
-        REDIS_URL, 
-        decode_responses=True,
-        max_connections=100,
-        health_check_interval=30,
-        retry_on_timeout=True
-    )
+    redis_kwargs = {
+        "decode_responses": True,
+        "max_connections": 100,
+        "health_check_interval": 30,
+        "retry_on_timeout": True
+    }
+    
+    # If using secure redis (rediss://), disable SSL certificate verification
+    # to prevent connection errors due to self-signed or missing intermediate CA certs.
+    if REDIS_URL.startswith("rediss://"):
+        redis_kwargs["ssl_cert_reqs"] = None
+        
+    redis_client = redis.from_url(REDIS_URL, **redis_kwargs)
     
     # Verify connection with retries
     max_retries = 5

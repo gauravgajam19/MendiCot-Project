@@ -41,28 +41,50 @@ from mendicot.db.redis import init_redis, close_redis
 async def startup_event():
     print("STARTING APP")
     logger.info("Starting MendiCot application...")
+    
+    # 1. Database Connection Attempt
     try:
         print("CONNECTING DATABASE")
+        logger.info("Attempting database initialization...")
         await init_db()
         print("DATABASE CONNECTED")
-        
+        logger.info("Database initialized successfully.")
+    except Exception as e:
+        print(f"DATABASE CONNECTION FAILED: {e}")
+        logger.error(f"Database initialization failed during startup: {e}", exc_info=True)
+        # Do not crash the app; allow startup to proceed
+
+    # 2. Redis Connection Attempt
+    try:
         print("CONNECTING REDIS")
+        logger.info("Attempting Redis initialization...")
         await init_redis()
         print("REDIS CONNECTED")
+        logger.info("Redis initialized successfully.")
+    except Exception as e:
+        print(f"REDIS CONNECTION FAILED: {e}")
+        logger.error(f"Redis initialization failed during startup: {e}", exc_info=True)
+        # Do not crash the app; allow startup to proceed
         
+    try:
         manager.start_heartbeat()
         print("APP STARTED")
         logger.info("MendiCot application started successfully.")
     except Exception as e:
-        logger.critical(f"UNCAUGHT EXCEPTION DURING STARTUP: {e}", exc_info=True)
-        print(f"STARTUP FAILED: {e}")
-        raise
+        print(f"HEARTBEAT STARTUP FAILED: {e}")
+        logger.error(f"Failed to start connection manager heartbeat: {e}", exc_info=True)
 
 @app.on_event("shutdown")
 async def shutdown_event():
     logger.info("Shutting down MendiCot application...")
-    await close_db()
-    await close_redis()
+    try:
+        await close_db()
+    except Exception as e:
+        logger.error(f"Error closing database: {e}", exc_info=True)
+    try:
+        await close_redis()
+    except Exception as e:
+        logger.error(f"Error closing Redis: {e}", exc_info=True)
 
 
 @app.websocket("/ws/{player_id}")
@@ -107,4 +129,11 @@ else:
     def read_root():
         return {"status": "MendiCot Multiplayer Server is running"}
     logger.warning(f"Frontend directory not found at {_frontend_dir}. Serving API only.")
+
+if __name__ == "__main__":
+    import uvicorn
+    # Render sets the PORT environment variable
+    port = int(os.environ.get("PORT", 8000))
+    logger.info(f"Starting uvicorn server on port {port}")
+    uvicorn.run("mendicot.server.main:app", host="0.0.0.0", port=port, reload=False)
 

@@ -6,15 +6,30 @@ from sqlalchemy.orm import declarative_base
 
 logger = logging.getLogger(__name__)
 
+from urllib.parse import urlparse, urlunparse
+
 # Default to a local postgres instance if not provided
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/mendicot")
 
-# SQLAlchemy requires postgresql+psycopg:// for async connections using psycopg3.
-# Render/Neon database URLs typically start with postgres:// or postgresql://.
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
-elif DATABASE_URL.startswith("postgresql://") and not DATABASE_URL.startswith("postgresql+psycopg://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+def normalize_database_url(url: str) -> str:
+    if not url:
+        return ""
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme in ("postgres", "postgresql", "postgresql+psycopg2"):
+            parsed = parsed._replace(scheme="postgresql+psycopg")
+        return urlunparse(parsed)
+    except Exception:
+        # Fallback to simple string replacement if parsing fails
+        if url.startswith("postgres://"):
+            return url.replace("postgres://", "postgresql+psycopg://", 1)
+        if url.startswith("postgresql://"):
+            return url.replace("postgresql://", "postgresql+psycopg://", 1)
+        if url.startswith("postgresql+psycopg2://"):
+            return url.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
+        return url
+
+DATABASE_URL = normalize_database_url(DATABASE_URL)
 
 # Create the async engine
 engine = create_async_engine(
