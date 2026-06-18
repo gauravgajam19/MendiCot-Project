@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0e17" />
+  <title>MendiCot — Card Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+
+<body style="background:#0a0e17;">
+  <!-- Connection Status Badge (top-right corner) -->
+  <div id="connection-status-badge"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Navigation Bar (hidden on home/login) -->
+  <nav id="nav-bar" class="nav-bar hidden">
+    <div class="nav-brand">MendiCot</div>
+    <div class="nav-links">
+      <button id="nav-home-btn" class="nav-link">Home</button>
+      <button id="nav-profile-btn" class="nav-link">Profile</button>
+      <button id="nav-logout-btn" class="nav-link btn-danger-sm">Logout</button>
+    </div>
+  </nav>
+
+  <!-- App Container -->
+  <div id="app">
+    <!-- PAGE: Home -->
+    <div id="page-home" class="page active">
+      <div class="home-container">
+        <div class="home-hero">
+          <div class="floating-cards" aria-hidden="true">
+            <span class="float-card">♠</span>
+            <span class="float-card">♥</span>
+            <span class="float-card">♦</span>
+            <span class="float-card">♣</span>
+          </div>
+          <h1 class="home-title">Mendi<span class="accent">Cot</span></h1>
+          <p class="home-subtitle">The classic Indian trick-taking card game</p>
+          <div class="home-actions">
+            <button id="home-play-btn" class="btn btn-primary btn-lg">Play Now</button>
+            <button id="home-rules-btn" class="btn btn-secondary btn-lg">How to Play</button>
+          </div>
+        </div>
+        <div id="rules-panel" class="rules-panel hidden">
+          <h2>How to Play MendiCot</h2>
+          <div class="rules-grid">
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">👥</div>
+              <h3>4 Players, 2 Teams</h3>
+              <p>Players sit in alternating team positions. Partners sit across from each other.</p>
+            </div>
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">🃏</div>
+              <h3>13 Cards Each</h3>
+              <p>A standard 52-card deck is dealt equally to all four players.</p>
+            </div>
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">🎯</div>
+              <h3>Follow Suit</h3>
+              <p>You must play a card of the led suit if you have one. If not, you may play any card.</p>
+            </div>
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">👑</div>
+              <h3>Dynamic Trump</h3>
+              <p>The first time a player can't follow suit, their played card's suit becomes trump for the rest of the
+                game.</p>
+            </div>
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">🏆</div>
+              <h3>Collect Mendis</h3>
+              <p>Tens (10s) are called "Mendis" — the team that collects more Mendis wins!</p>
+            </div>
+            <div class="rule-card glass-panel">
+              <div class="rule-icon">⚖️</div>
+              <h3>Tiebreaker</h3>
+              <p>If Mendis are tied, the team with more tricks won takes the match.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Login -->
+    <div id="page-login" class="page">
+      <div class="auth-container">
+        <div class="auth-card glass-panel">
+          <div class="auth-header">
+            <h1 class="auth-title">Enter the <span class="accent">Game</span></h1>
+            <p class="auth-subtitle">Choose your player name</p>
+          </div>
+          <div class="input-group">
+            <label for="login-username" class="input-label">Username</label>
+            <input type="text" id="login-username" class="input-field" placeholder="e.g. CardShark42" maxlength="20"
+              autocomplete="off" />
+            <span id="login-error" class="input-error"></span>
+          </div>
+          <button id="login-submit-btn" class="btn btn-primary btn-block">Join Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Create Room -->
+    <div id="page-create-room" class="page">
+      <div class="room-container">
+        <div class="room-card glass-panel">
+          <h2 class="room-title">Create a <span class="accent">Room</span></h2>
+          <p class="room-subtitle">Share the room code with your friends</p>
+          <div class="input-group">
+            <label for="create-room-code" class="input-label">Room Code</label>
+            <div class="input-with-action">
+              <input type="text" id="create-room-code" class="input-field" placeholder="Auto-generated" maxlength="12"
+                autocomplete="off" />
+              <button id="create-room-generate-btn" class="btn btn-secondary btn-sm"
+                title="Generate random code">🎲</button>
+            </div>
+          </div>
+          <button id="create-room-btn" class="btn btn-primary btn-block">Create & Join</button>
+          <div class="room-divider"><span>or</span></div>
+          <button id="create-room-join-btn" class="btn btn-secondary btn-block">Join Existing Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Join Room -->
+    <div id="page-join-room" class="page">
+      <div class="room-container">
+        <div class="room-card glass-panel">
+          <h2 class="room-title">Join a <span class="accent">Room</span></h2>
+          <p class="room-subtitle">Enter the room code from your friend</p>
+          <div class="input-group">
+            <label for="join-room-code" class="input-label">Room Code</label>
+            <input type="text" id="join-room-code" class="input-field" placeholder="Enter room code" maxlength="12"
+              autocomplete="off" />
+            <span id="join-room-error" class="input-error"></span>
+          </div>
+          <button id="join-room-btn" class="btn btn-primary btn-block">Join Room</button>
+          <div class="room-divider"><span>or</span></div>
+          <button id="join-room-create-btn" class="btn btn-secondary btn-block">Create New Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Waiting Room -->
+    <div id="page-waiting" class="page">
+      <div class="waiting-container">
+        <div class="waiting-header">
+          <h2 class="waiting-title">Waiting Room</h2>
+          <div class="waiting-room-code">
+            <span class="label">Room Code:</span>
+            <span id="waiting-room-code-display" class="code"></span>
+            <button id="waiting-copy-code-btn" class="btn-icon" title="Copy code">📋</button>
+          </div>
+        </div>
+        <div class="waiting-table">
+          <div class="waiting-seat top" id="waiting-seat-0">
+            <div class="seat-avatar">?</div>
+            <div class="seat-name">Waiting...</div>
+          </div>
+          <div class="waiting-seat-row">
+            <div class="waiting-seat left" id="waiting-seat-3">
+              <div class="seat-avatar">?</div>
+              <div class="seat-name">Waiting...</div>
+            </div>
+            <div class="waiting-table-center">
+              <div class="table-felt">
+                <span class="table-logo">M</span>
+              </div>
+            </div>
+            <div class="waiting-seat right" id="waiting-seat-1">
+              <div class="seat-avatar">?</div>
+              <div class="seat-name">Waiting...</div>
+            </div>
+          </div>
+          <div class="waiting-seat bottom" id="waiting-seat-2">
+            <div class="seat-avatar">?</div>
+            <div class="seat-name">Waiting...</div>
+          </div>
+        </div>
+        <div class="waiting-actions">
+          <span id="waiting-player-count" class="waiting-count">0 / 4 Players</span>
+          <button id="waiting-start-btn" class="btn btn-primary btn-lg" disabled>Start Game</button>
+          <button id="waiting-leave-btn" class="btn btn-danger">Leave Room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Game -->
+    <div id="page-game" class="page">
+      <div class="game-layout">
+        <!-- Top bar: scoreboard + trump + timer -->
+        <div class="game-top-bar">
+          <div id="game-scoreboard" class="scoreboard"></div>
+          <div id="game-trump-badge" class="trump-badge hidden">
+            <span class="trump-label">Trump</span>
+            <span id="game-trump-suit" class="trump-suit"></span>
+          </div>
+          <div id="game-timer" class="timer-container"></div>
+        </div>
+
+        <!-- Game Table -->
+        <div class="game-table">
+          <!-- Opponent top (across) -->
+          <div class="seat seat-top" id="seat-top">
+            <div class="seat-info">
+              <span class="seat-name" id="seat-top-name"></span>
+              <span class="seat-cards-count" id="seat-top-count"></span>
+            </div>
+            <div class="seat-hand" id="seat-top-hand"></div>
+          </div>
+
+          <!-- Opponent left -->
+          <div class="seat seat-left" id="seat-left">
+            <div class="seat-info">
+              <span class="seat-name" id="seat-left-name"></span>
+              <span class="seat-cards-count" id="seat-left-count"></span>
+            </div>
+            <div class="seat-hand" id="seat-left-hand"></div>
+          </div>
+
+          <!-- Trick Area (center) -->
+          <div class="trick-area" id="trick-area">
+            <div id="trick-cards" class="trick-cards"></div>
+          </div>
+
+          <!-- Opponent right -->
+          <div class="seat seat-right" id="seat-right">
+            <div class="seat-info">
+              <span class="seat-name" id="seat-right-name"></span>
+              <span class="seat-cards-count" id="seat-right-count"></span>
+            </div>
+            <div class="seat-hand" id="seat-right-hand"></div>
+          </div>
+
+          <!-- My hand (bottom) -->
+          <div class="seat seat-bottom" id="seat-bottom">
+            <div id="turn-indicator" class="turn-indicator"></div>
+            <div class="hand-area" id="my-hand"></div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="game-over-overlay" class="game-over-overlay hidden">
+          <div class="game-over-card glass-panel">
+            <h2 id="game-over-title" class="game-over-title"></h2>
+            <div id="game-over-scores" class="game-over-scores"></div>
+            <div class="game-over-actions">
+              <button id="game-over-home-btn" class="btn btn-primary btn-lg">Back to Lobby</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: Profile -->
+    <div id="page-profile" class="page">
+      <div class="profile-container">
+        <div class="profile-card glass-panel">
+          <div class="profile-avatar-section">
+            <div class="profile-avatar" id="profile-avatar">?</div>
+            <h2 id="profile-username" class="profile-username"></h2>
+          </div>
+          <div class="profile-stats">
+            <div class="stat-item">
+              <span class="stat-label">Current Room</span>
+              <span id="profile-room" class="stat-value">—</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Team</span>
+              <span id="profile-team" class="stat-value">—</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Status</span>
+              <span id="profile-status" class="stat-value">Online</span>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button id="profile-leave-btn" class="btn btn-danger btn-block">Leave Room</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+
+</html>

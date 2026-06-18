@@ -1,0 +1,227 @@
+import asyncio
+import logging
+from typing import Dict, List, Optional
+from fastapi import WebSocket
+
+from mendicot.server.room import Room
+from mendicot.server.schemas import ServerMessage
+
+logger = logging.getLogger(__name__)
+
+
+class ConnectionManager:
+    """Manages WebSocket connections and routes messages to rooms.
+
+    Responsibilities:
+      * Track every open WebSocket by player_id
+      * Track which room each player is in
+      * Route incoming messages to the correct Room
+      * Handle CREATE_ROOM / JOIN_ROOM / LEAVE_ROOM / RECONNECT
+      * Clean up on disconnect
+      * Heartbeat / keep-alive pings
+    """
+
+    def __init__(self):
+        self.active_connections: Dict[str, WebSocket] = {}
+        self.rooms: Dict[str, Room] = {}
+        self.player_rooms: Dict[str, str] = {}   # player_id → room_id
+        self.heartbeat_task: Optional[asyncio.Task] = None
+
+    # ------------------------------------------------------------------
+    #  Connection lifecycle
+    # ------------------------------------------------------------------
+
+    async def connect(self, websocket: WebSocket, player_id: str) -> None:
+        """Accept an incoming WebSocket and register the player."""
+        await websocket.accept()
+        self.active_connections[player_id] = websocket
+        logger.info("Player %s connected via WebSocket.", player_id)
+
+    async def disconnect(self, player_id: str) -> None:
+        """Handle a player disconnect: leave room, clean up."""
+        # Close socket
+        ws = self.active_connections.pop(player_id, None)
+        if ws:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+            logger.info("Player %s disconnected.", player_id)
+
+        # Leave room
+        room_id = self.player_rooms.pop(player_id, None)
+        if room_id:
+            room = self.rooms.get(room_id)
+            if room:
+                await room.remove_player(player_id)
+                if room.is_empty:
+                    del self.rooms[room_id]
+                    logger.info("Room %s destroyed (empty).", room_id)
+
+    # ------------------------------------------------------------------
+    #  Message routing
+    # ------------------------------------------------------------------
+
+    async def handle_message(self, player_id: str, action: str,
+                             data: Optional[Dict] = None) -> None:
+        """Route an incoming client message to the appropriate handler."""
+
+        if action == "CREATE_ROOM":
+            await self._handle_create_room(player_id, data)
+
+        elif action == "JOIN_ROOM":
+            await self._handle_join_room(player_id, data)
+
+        elif action == "LEAVE_ROOM":
+            await self._handle_leave_room(player_id)
+
+        elif action == "RECONNECT":
+            await self._handle_reconnect(player_id, data)
+
+        elif action == "PONG":
+            pass  # heartbeat response — no action needed
+
+        else:
+            # All other actions are forwarded to the player's room.
+            room_id = self.player_rooms.get(player_id)
+            if not room_id:
+                await self._send_error(player_id, "Not in a room.")
+                return
+            room = self.rooms.get(room_id)
+            if not room:
+                await self._send_error(player_id, "Room no longer exists.")
+                self.player_rooms.pop(player_id, None)
+                return
+            await room.handle_action(player_id, action, data)
+
+    # ------------------------------------------------------------------
+    #  Room operations
+    # ------------------------------------------------------------------
+
+    async def _handle_create_room(self, player_id: str,
+                                  data: Optional[Dict]) -> None:
+        room_id = data.get("room_id") if data else None
+        if not room_id:
+            await self._send_error(player_id, "room_id is required for CREATE_ROOM.")
+            return
+
+        game_mode = data.get("game_mode", 4) if data else 4
+        if game_mode not in (4, 6, 8):
+            await self._send_error(player_id, "game_mode must be 4, 6, or 8.")
+            return
+
+        if room_id in self.rooms:
+            await self._send_error(player_id, f"Room {room_id} already exists.")
+            return
+
+        # Leave current room if any
+        await self._leave_current_room(player_id)
+
+        # Create and join
+        ws = self.active_connections.get(player_id)
+        if not ws:
+            return
+
+        room = Room(room_id, game_mode=game_mode)
+        self.rooms[room_id] = room
+        success = await room.add_player(player_id, ws)
+        if success:
+            self.player_rooms[player_id] = room_id
+            logger.info("Room %s created by %s (mode=%d).", room_id, player_id, game_mode)
+
+    async def _handle_join_room(self, player_id: str,
+                                data: Optional[Dict]) -> None:
+        room_id = data.get("room_id") if data else None
+        if not room_id:
+            await self._send_error(player_id, "room_id is required for JOIN_ROOM.")
+            return
+
+        if room_id not in self.rooms:
+            await self._send_error(player_id, f"Room {room_id} does not exist.")
+            return
+
+        # Leave current room if any
+        await self._leave_current_room(player_id)
+
+        ws = self.active_connections.get(player_id)
+        if not ws:
+            return
+
+        room = self.rooms[room_id]
+        success = await room.add_player(player_id, ws)
+        if success:
+            self.player_rooms[player_id] = room_id
+
+    async def _handle_leave_room(self, player_id: str) -> None:
+        await self._leave_current_room(player_id)
+
+    async def _handle_reconnect(self, player_id: str,
+                                data: Optional[Dict]) -> None:
+        """Reconnect to a room the player was previously in."""
+        room_id = data.get("room_id") if data else None
+        if not room_id:
+            await self._send_error(player_id, "room_id is required for RECONNECT.")
+            return
+
+        room = self.rooms.get(room_id)
+        if not room:
+            await self._send_error(player_id, f"Room {room_id} no longer exists.")
+            return
+
+        ws = self.active_connections.get(player_id)
+        if not ws:
+            return
+
+        success = await room.reconnect_player(player_id, ws)
+        if success:
+            self.player_rooms[player_id] = room_id
+            logger.info("Player %s reconnected to room %s.", player_id, room_id)
+        else:
+            await self._send_error(player_id, f"You are not a member of room {room_id}.")
+
+    async def _leave_current_room(self, player_id: str) -> None:
+        """Leave the current room (if any)."""
+        room_id = self.player_rooms.pop(player_id, None)
+        if room_id:
+            room = self.rooms.get(room_id)
+            if room:
+                await room.remove_player(player_id)
+                if room.is_empty:
+                    del self.rooms[room_id]
+                    logger.info("Room %s destroyed (empty).", room_id)
+
+    # ------------------------------------------------------------------
+    #  Error helper
+    # ------------------------------------------------------------------
+
+    async def _send_error(self, player_id: str, error_msg: str) -> None:
+        ws = self.active_connections.get(player_id)
+        if ws:
+            try:
+                msg = ServerMessage(action="ERROR", error=error_msg)
+                await ws.send_json(msg.dict(exclude_none=True))
+            except Exception:
+                pass
+
+    # ------------------------------------------------------------------
+    #  Heartbeat
+    # ------------------------------------------------------------------
+
+    async def _heartbeat_loop(self) -> None:
+        while True:
+            await asyncio.sleep(10)
+            dead: List[str] = []
+            for player_id, ws in self.active_connections.items():
+                try:
+                    await ws.send_json(
+                        ServerMessage(action="PING").dict(exclude_none=True)
+                    )
+                except Exception:
+                    dead.append(player_id)
+
+            for pid in dead:
+                await self.disconnect(pid)
+
+    def start_heartbeat(self) -> None:
+        if self.heartbeat_task is None:
+            self.heartbeat_task = asyncio.create_task(self._heartbeat_loop())

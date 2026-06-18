@@ -1,0 +1,258 @@
+import asyncio
+import logging
+from typing import Dict, Any, Optional, List
+from fastapi import WebSocket
+
+from mendicot.core.game.engine import GameEngine
+from mendicot.core.models.player import Player
+from mendicot.core.models.card import Card, Suit, Rank
+from mendicot.server.schemas import ServerMessage
+from mendicot.server.serializers import serialize_room_snapshot
+from mendicot.db.cache import save_room_state, save_game_state, delete_room_state
+
+logger = logging.getLogger(__name__)
+
+
+class Room:
+    """Server-authoritative room.
+
+    Every piece of room / game state lives here.  The frontend is a dumb
+    renderer that replaces its entire state with the ROOM_SNAPSHOT this
+    class broadcasts after every mutation.
+
+    Concurrency safety is provided by ``self._lock`` — an asyncio.Lock
+    that serialises all mutations so no two coroutines can interleave
+    state changes.
+    """
+
+    def __init__(self, room_id: str, game_mode: int = 4):
+        if game_mode not in (4, 6, 8):
+            raise ValueError(f"game_mode must be 4, 6, or 8, got {game_mode}")
+
+        self.room_id: str = room_id
+        self.game_mode: int = game_mode
+        self.player_order: List[str] = []          # ordered list — source of truth
+        self.connections: Dict[str, WebSocket] = {} # player_id → websocket
+        self.engine: Optional[GameEngine] = None
+        self._lock = asyncio.Lock()
+        print(f"DEBUG New Room() object created! room_id={room_id}, memory id={id(self)}")
+
+    # ------------------------------------------------------------------
+    #  Snapshot helpers
+    # ------------------------------------------------------------------
+
+    def _build_snapshot(self, current_player_id: str) -> Dict[str, Any]:
+        """Build a per-player ROOM_SNAPSHOT payload."""
+        import json
+        print(f"DEBUG Before building snapshot: room_id={self.room_id}, players={self.player_order}")
+        snapshot = serialize_room_snapshot(self, current_player_id)
+        print(f"DEBUG After snapshot built: {json.dumps(snapshot)}")
+        return snapshot
+
+    async def _broadcast_snapshot(self) -> None:
+        """Send a ROOM_SNAPSHOT to every connected client.
+
+        Each client receives a snapshot customised for them (e.g. only
+        their own hand is visible).
+        """
+        import json
+        dead: List[str] = []
+        for player_id, ws in self.connections.items():
+            snapshot = self._build_snapshot(player_id)
+            msg = ServerMessage(action="ROOM_SNAPSHOT", data=snapshot)
+            payload = msg.dict(exclude_none=True)
+            print(f"DEBUG Sending snapshot to player {player_id}")
+            print(f"DEBUG Room object memory id = {id(self)}")
+            print(f"DEBUG Sending to {player_id}:\n{json.dumps(payload)}")
+            try:
+                await ws.send_json(payload)
+            except Exception as exc:
+                logger.error("Error sending snapshot to %s: %s", player_id, exc)
+                dead.append(player_id)
+
+        # Clean up dead connections *without* re-entering the lock.
+        for pid in dead:
+            self._remove_connection(pid)
+
+        # Backup to Redis (fire-and-forget style, errors logged).
+        try:
+            await save_room_state(self.room_id, {
+                "room_id": self.room_id,
+                "game_mode": self.game_mode,
+                "players": list(self.player_order),
+            })
+        except Exception as exc:
+            logger.error("Redis backup failed for room %s: %s", self.room_id, exc)
+
+    async def _send_snapshot_to(self, player_id: str) -> None:
+        """Send a snapshot to a single player."""
+        ws = self.connections.get(player_id)
+        if not ws:
+            return
+        import json
+        snapshot = self._build_snapshot(player_id)
+        msg = ServerMessage(action="ROOM_SNAPSHOT", data=snapshot)
+        payload = msg.dict(exclude_none=True)
+        print(f"DEBUG Sending snapshot to player {player_id}")
+        print(f"DEBUG Room object memory id = {id(self)}")
+        print(f"DEBUG Sending to {player_id}:\n{json.dumps(payload)}")
+        try:
+            await ws.send_json(payload)
+        except Exception as exc:
+            logger.error("Error sending snapshot to %s: %s", player_id, exc)
+            self._remove_connection(player_id)
+
+    # ------------------------------------------------------------------
+    #  Connection bookkeeping (no lock required — called under lock)
+    # ------------------------------------------------------------------
+
+    def _remove_connection(self, player_id: str) -> None:
+        """Remove a connection without broadcasting (caller handles that)."""
+        self.connections.pop(player_id, None)
+        if player_id in self.player_order:
+            self.player_order.remove(player_id)
+
+    # ------------------------------------------------------------------
+    #  Public mutations — all acquire the lock
+    # ------------------------------------------------------------------
+
+    async def add_player(self, player_id: str, websocket: WebSocket) -> bool:
+        """Add a player to the room.  Returns True on success."""
+        async with self._lock:
+            if player_id in self.connections:
+                # Reconnect: replace the websocket reference.
+                self.connections[player_id] = websocket
+                logger.info("Player %s reconnected to room %s", player_id, self.room_id)
+                await self._broadcast_snapshot()
+                return True
+
+            if len(self.player_order) >= self.game_mode:
+                await self._send_error(player_id, websocket, "Room is full")
+                return False
+
+            # Add player to ordered list AND connection map atomically.
+            self.player_order.append(player_id)
+            self.connections[player_id] = websocket
+            logger.info("Player %s joined room %s (%d/%d)",
+                        player_id, self.room_id,
+                        len(self.player_order), self.game_mode)
+
+            # Broadcast updated state to ALL players (including the new one).
+            await self._broadcast_snapshot()
+            return True
+
+    async def remove_player(self, player_id: str) -> None:
+        """Remove a player from the room and broadcast."""
+        async with self._lock:
+            if player_id not in self.connections and player_id not in self.player_order:
+                return
+
+            self._remove_connection(player_id)
+            logger.info("Player %s left room %s", player_id, self.room_id)
+
+            if self.connections:
+                await self._broadcast_snapshot()
+            else:
+                # Room is empty — clean up Redis backup.
+                try:
+                    await delete_room_state(self.room_id)
+                except Exception as exc:
+                    logger.error("Redis cleanup failed for room %s: %s", self.room_id, exc)
+
+    async def reconnect_player(self, player_id: str, websocket: WebSocket) -> bool:
+        """Re-associate a websocket for a player already in the room."""
+        async with self._lock:
+            if player_id not in self.player_order:
+                return False
+
+            self.connections[player_id] = websocket
+            logger.info("Player %s reconnected to room %s", player_id, self.room_id)
+            await self._broadcast_snapshot()
+            return True
+
+    async def handle_action(self, player_id: str, action: str, data: Optional[Dict[str, Any]]) -> None:
+        """Handle a game action from a player."""
+        async with self._lock:
+            if action == "START_GAME":
+                await self._handle_start_game(player_id)
+            elif action == "PLAY_CARD":
+                await self._handle_play_card(player_id, data)
+            else:
+                await self._send_error_by_id(player_id, f"Unknown action: {action}")
+
+    # ------------------------------------------------------------------
+    #  Game action handlers (called under lock)
+    # ------------------------------------------------------------------
+
+    async def _handle_start_game(self, player_id: str) -> None:
+        if self.engine:
+            await self._send_error_by_id(player_id, "Game already started.")
+            return
+
+        if len(self.player_order) != self.game_mode:
+            await self._send_error_by_id(
+                player_id,
+                f"Need exactly {self.game_mode} players to start. Currently {len(self.player_order)}.")
+            return
+
+        players = [Player(pid, f"Player {pid}") for pid in self.player_order]
+        try:
+            self.engine = GameEngine(players)
+            self.engine.start_game()
+            logger.info("Game started in room %s", self.room_id)
+            await self._broadcast_snapshot()
+        except Exception as exc:
+            self.engine = None
+            logger.error("Failed to start game in room %s: %s", self.room_id, exc)
+            await self._send_error_by_id(player_id, str(exc))
+
+    async def _handle_play_card(self, player_id: str, data: Optional[Dict[str, Any]]) -> None:
+        if not self.engine:
+            await self._send_error_by_id(player_id, "Game has not started.")
+            return
+
+        if not data:
+            await self._send_error_by_id(player_id, "Card data is required.")
+            return
+
+        try:
+            suit_str = data.get("suit")
+            rank_str = data.get("rank")
+            if not suit_str or not rank_str:
+                raise ValueError("Card 'suit' and 'rank' are required.")
+
+            suit = Suit[suit_str.upper()]
+            rank = Rank[rank_str.upper()]
+            card = Card(suit=suit, rank=rank)
+
+            self.engine.play_card(player_id, card)
+            await self._broadcast_snapshot()
+        except KeyError as exc:
+            await self._send_error_by_id(player_id, f"Invalid suit or rank: {exc}")
+        except Exception as exc:
+            await self._send_error_by_id(player_id, str(exc))
+
+    # ------------------------------------------------------------------
+    #  Error helpers
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    async def _send_error(player_id: str, websocket: WebSocket, error_msg: str) -> None:
+        try:
+            msg = ServerMessage(action="ERROR", error=error_msg)
+            await websocket.send_json(msg.dict(exclude_none=True))
+        except Exception:
+            logger.error("Failed to send error to %s", player_id)
+
+    async def _send_error_by_id(self, player_id: str, error_msg: str) -> None:
+        ws = self.connections.get(player_id)
+        if ws:
+            await self._send_error(player_id, ws, error_msg)
+
+    # ------------------------------------------------------------------
+    #  Introspection
+    # ------------------------------------------------------------------
+
+    @property
+    def is_empty(self) -> bool:
+        return len(self.player_order) == 0
