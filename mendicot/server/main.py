@@ -1,8 +1,13 @@
 import logging
 import asyncio
 import os
+import sys
 from typing import Dict, Any
 from pathlib import Path
+
+if sys.platform == 'win32':
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,14 +39,31 @@ from mendicot.db.redis import init_redis, close_redis
 
 @app.on_event("startup")
 async def startup_event():
-    await init_db()
-    await init_redis()
-    manager.start_heartbeat()
+    print("STARTING APP")
+    logger.info("Starting MendiCot application...")
+    try:
+        print("CONNECTING DATABASE")
+        await init_db()
+        print("DATABASE CONNECTED")
+        
+        print("CONNECTING REDIS")
+        await init_redis()
+        print("REDIS CONNECTED")
+        
+        manager.start_heartbeat()
+        print("APP STARTED")
+        logger.info("MendiCot application started successfully.")
+    except Exception as e:
+        logger.critical(f"UNCAUGHT EXCEPTION DURING STARTUP: {e}", exc_info=True)
+        print(f"STARTUP FAILED: {e}")
+        raise
 
 @app.on_event("shutdown")
 async def shutdown_event():
+    logger.info("Shutting down MendiCot application...")
     await close_db()
     await close_redis()
+
 
 @app.websocket("/ws/{player_id}")
 async def websocket_endpoint(websocket: WebSocket, player_id: str):
@@ -77,6 +99,7 @@ if _frontend_dir.is_dir():
     async def serve_index():
         return FileResponse(_frontend_dir / "index.html")
 
+    print("MOUNTING FRONTEND")
     app.mount("/", StaticFiles(directory=str(_frontend_dir)), name="frontend")
     logger.info(f"Serving frontend from {_frontend_dir}")
 else:
@@ -84,3 +107,4 @@ else:
     def read_root():
         return {"status": "MendiCot Multiplayer Server is running"}
     logger.warning(f"Frontend directory not found at {_frontend_dir}. Serving API only.")
+
