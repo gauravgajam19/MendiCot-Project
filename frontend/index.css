@@ -438,6 +438,12 @@ p {
 }
 
 .nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-brand-text {
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 1.4rem;
@@ -445,6 +451,18 @@ p {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.nav-logo {
+  height: 36px;
+  width: auto;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 3px;
+  border: 1px solid #c5a880;
+  display: inline-block;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
 .nav-links {
@@ -519,6 +537,31 @@ p {
   background-clip: text;
   margin-bottom: 16px;
   letter-spacing: -0.02em;
+}
+
+.home-title-logo {
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.home-logo {
+  max-width: 480px;
+  width: 90%;
+  height: auto;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  border: 2px solid #c5a880;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.home-logo:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.15);
 }
 
 .home-title .accent {
@@ -650,6 +693,25 @@ p {
 .auth-header {
   text-align: center;
   margin-bottom: 32px;
+}
+
+.auth-logo {
+  max-width: 220px;
+  width: 75%;
+  height: auto;
+  margin: 0 auto 24px;
+  display: block;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  border: 1.5px solid #c5a880;
+  transition: transform 0.3s ease;
+}
+
+.auth-logo:hover {
+  transform: scale(1.02);
 }
 
 .auth-title {

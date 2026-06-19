@@ -12,6 +12,8 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="index.css" />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 
 <body style="background:#0a0e17;">
@@ -23,7 +25,10 @@
 
   <!-- Navigation Bar (hidden on home/login) -->
   <nav id="nav-bar" class="nav-bar hidden">
-    <div class="nav-brand">MendiCot</div>
+    <div class="nav-brand">
+      <img src="assets/logo.png" class="nav-logo" alt="MendiCot Logo" />
+      <span class="nav-brand-text">MendiCot</span>
+    </div>
     <div class="nav-links">
       <button id="nav-home-btn" class="nav-link">Home</button>
       <button id="nav-profile-btn" class="nav-link">Profile</button>
@@ -43,7 +48,9 @@
             <span class="float-card">♦</span>
             <span class="float-card">♣</span>
           </div>
-          <h1 class="home-title">Mendi<span class="accent">Cot</span></h1>
+          <h1 class="home-title-logo">
+            <img src="assets/logo.png" class="home-logo" alt="MendiCot Logo" />
+          </h1>
           <p class="home-subtitle">The classic Indian trick-taking card game</p>
           <div class="home-actions">
             <button id="home-play-btn" class="btn btn-primary btn-lg">Play Now</button>
@@ -94,6 +101,7 @@
       <div class="auth-container">
         <div class="auth-card glass-panel">
           <div class="auth-header">
+            <img src="assets/logo.png" class="auth-logo" alt="MendiCot Logo" />
             <h1 class="auth-title">Enter the <span class="accent">Game</span></h1>
             <p class="auth-subtitle">Choose your player name</p>
           </div>
