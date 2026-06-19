@@ -113,7 +113,11 @@ export class GameWebSocket {
     if (data !== null) payload.data = data;
 
     const raw = JSON.stringify(payload);
-    console.log(`[WS ➤] Sending action=${action} roomId=${roomId} payload=${raw}`);
+    console.log(`[WS ➤] SENDING MESSAGE:`);
+    console.log(`       action: ${action}`);
+    console.log(`       roomId: ${roomId}`);
+    console.log(`       data: ${JSON.stringify(data)}`);
+    console.log(`       final payload: ${raw}`);
     this.#socket.send(raw);
     return true;
   }
