@@ -35,6 +35,7 @@
   /* Status */
   --color-red: #ef4444;
   --color-red-suit: #ef4444;
+  --color-black-suit: #0f172a;
   --color-white-suit: #e8edf5;
   --color-error: #f87171;
   --color-success: #34d399;
@@ -1108,7 +1109,16 @@ p {
 .suit-spades .card-rank,
 .suit-spades .card-suit-symbol,
 .suit-spades .card-center-suit {
-  color: var(--color-white-suit);
+  color: var(--color-black-suit);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+
+/* Adjust card background shading for dark suits */
+.suit-clubs .card-front,
+.suit-spades .card-front {
+  background: linear-gradient(170deg, #f8fafc 0%, #cbd5e1 100%);
+  border-color: rgba(15, 23, 42, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.15);
 }
 
 /* Playable card */
