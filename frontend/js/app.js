@@ -189,6 +189,18 @@ document.getElementById('nav-logout-btn')?.addEventListener('click', () => {
 /*  Start                                                               */
 /* -------------------------------------------------------------------- */
 
+// Ensure we gracefully tear down the WebSocket if the user manually changes
+// the URL back to login or home (e.g., using the back button).
+router.onNavigate((pageName) => {
+  if (pageName === 'login' || pageName === 'home') {
+    if (state.roomId) {
+      ws.send('LEAVE_ROOM', state.roomId);
+    }
+    ws.disconnect();
+    state.reset();
+  }
+});
+
 router.start();
 
 console.log('[MendiCot] App initialised');

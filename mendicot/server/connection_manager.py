@@ -48,21 +48,8 @@ class ConnectionManager:
                 except Exception:
                     pass
                 logger.info("Player %s disconnected.", player_id)
-            
-            # NOTE: We deliberately do NOT remove the player from the room here.
-            # This allows them to auto-reconnect if their network drops briefly.
-            # They will only be removed when they send an explicit LEAVE_ROOM action.
-
-            room_id = self.player_rooms.get(player_id)
-            if room_id:
-                room = self.rooms.get(room_id)
-                if room:
-                    any_connected = any(pid in self.active_connections for pid in room.player_order)
-                    if not any_connected:
-                        for pid in room.player_order:
-                            self.player_rooms.pop(pid, None)
-                        del self.rooms[room_id]
-                        logger.info("Room %s destroyed (all players disconnected).", room_id)
+            # Remove player from room explicitly upon disconnect
+            await self._leave_current_room(player_id)
 
     # ------------------------------------------------------------------
     #  Message routing

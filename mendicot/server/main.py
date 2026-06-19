@@ -107,7 +107,7 @@ async def websocket_endpoint(websocket: WebSocket, player_id: str):
             await manager.handle_message(player_id, msg.action, {"room_id": msg.room_id, "game_mode": msg.game_mode, **(msg.data or {})})
             
     except WebSocketDisconnect:
-        logger.info(f"WebSocket disconnected for player {player_id}")
+        logger.info(f"WebSocket disconnected for player {player_id}. Heartbeat loop will naturally bypass this closed socket.")
         await manager.disconnect(player_id, websocket)
     except Exception as e:
         logger.error(f"Unexpected error for player {player_id}: {e}")

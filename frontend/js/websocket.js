@@ -72,6 +72,7 @@ export class GameWebSocket {
 
   /** Gracefully close the connection (no auto-reconnect). */
   disconnect() {
+    console.debug(`[WS] disconnect() called for ${this.#playerId}. Tearing down socket.`);
     this.#intentionalClose = true;
     this.#clearReconnectTimer();
 
