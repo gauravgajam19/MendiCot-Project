@@ -37,39 +37,70 @@ let joinTimeoutId = null;
 const JOIN_TIMEOUT_MS = 5000;
 
 /**
- * Render seats based on the server snapshot by updating static HTML elements.
+ * Render teams based on the server snapshot.
  * @param {import('../state.js').GameState} state
  */
 function renderSeats(state) {
   console.log('[TRACE] E) renderLobby() called');
 
-  const players    = state.roomPlayers;
-  console.log('[TRACE] F) renderLobby() actual players array:', JSON.stringify(players));
+  const players = state.roomPlayers;
+  const assignments = state.teamAssignments || {};
   const maxPlayers = state.maxPlayers || 4;
+  const maxPerTeam = Math.floor(maxPlayers / 2);
 
-  for (let i = 0; i < maxPlayers; i++) {
-    const seat = document.getElementById(`waiting-seat-${i}`);
-    if (!seat) continue;
+  const teamA = players.filter(p => assignments[p] === 'team_a');
+  const teamB = players.filter(p => assignments[p] === 'team_b');
 
-    const playerId = players[i] || null;
-
-    if (playerId) {
-      const isHost = playerId === state.hostId;
-      seat.classList.add('occupied');
-      seat.innerHTML = `
-        <div class="seat-avatar">${playerId.charAt(0).toUpperCase()}</div>
-        <div class="seat-name">
-          ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''}
-        </div>
-      `;
-    } else {
-      seat.classList.remove('occupied');
-      seat.innerHTML = `
-        <div class="seat-avatar">?</div>
-        <div class="seat-name">Waiting...</div>
-      `;
+  const renderTeam = (teamId, teamPlayers) => {
+    const slotsContainer = document.getElementById(`${teamId}-slots`);
+    if (!slotsContainer) return;
+    
+    let html = '';
+    for (let i = 0; i < maxPerTeam; i++) {
+      const playerId = teamPlayers[i] || null;
+      if (playerId) {
+        const isHost = playerId === state.hostId;
+        const isMe = playerId === state.playerId;
+        html += `
+          <div class="team-seat occupied ${isMe ? 'is-me' : ''}">
+            <div class="seat-avatar">${playerId.charAt(0).toUpperCase()}</div>
+            <div class="seat-name">
+              ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''}
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="team-seat empty">
+            <div class="seat-avatar">?</div>
+            <div class="seat-name">Empty</div>
+          </div>
+        `;
+      }
     }
-  }
+    slotsContainer.innerHTML = html;
+
+    // Update button states
+    const btn = document.getElementById(`join-${teamId}-btn`);
+    if (btn) {
+      if (assignments[state.playerId] === teamId) {
+        btn.disabled = true;
+        btn.textContent = "Your Team";
+        btn.classList.add("current-team");
+      } else if (teamPlayers.length >= maxPerTeam) {
+        btn.disabled = true;
+        btn.textContent = "Full";
+        btn.classList.remove("current-team");
+      } else {
+        btn.disabled = false;
+        btn.textContent = `Join ${teamId === 'team-a' ? 'Team A' : 'Team B'}`;
+        btn.classList.remove("current-team");
+      }
+    }
+  };
+
+  renderTeam('team-a', teamA);
+  renderTeam('team-b', teamB);
 
   // Update player count display
   if (playerCount) {
@@ -128,6 +159,17 @@ export function init(state, ws, router) {
   leaveBtn.addEventListener('click', () => {
     ws.send('LEAVE_ROOM', state.roomId);
     router.navigate('create-room');
+  });
+
+  // Team selection
+  const joinTeamBtns = document.querySelectorAll('.join-team-btn');
+  joinTeamBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const targetTeam = e.target.dataset.team;
+      if (targetTeam && targetTeam !== state.teamAssignments?.[state.playerId]) {
+        ws.send('SWITCH_TEAM', { target_team: targetTeam });
+      }
+    });
   });
 }
 

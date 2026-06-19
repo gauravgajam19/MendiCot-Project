@@ -28,3 +28,13 @@ class MatchHistory(Base):
     team_1_score = Column(Integer, default=0)
     team_2_score = Column(Integer, default=0)
     completed_at = Column(DateTime(timezone=True), server_default=func.now())
+
+class RoomTeamAssignment(Base):
+    __tablename__ = "room_team_assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    room_id = Column(Integer, ForeignKey("game_rooms.id"), nullable=False)
+    player_id = Column(String, nullable=False, index=True)
+    team_id = Column(String, nullable=False) # 'team_a' or 'team_b'
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())

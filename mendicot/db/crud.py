@@ -2,8 +2,8 @@ import re
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.exc import IntegrityError
-from mendicot.db.models import User, GameRoom, MatchHistory
-from typing import Optional, List
+from mendicot.db.models import User, GameRoom, MatchHistory, RoomTeamAssignment
+from typing import Optional, List, Dict
 
 def validate_db_input(val: str, name: str) -> None:
     if not val or not isinstance(val, str) or not val.strip():
@@ -86,3 +86,37 @@ async def record_match_history(session: AsyncSession, room_id: int, winner_team:
         await session.rollback()
         raise
 
+async def save_player_team_assignment(session: AsyncSession, room_id: int, player_id: str, team_id: str) -> RoomTeamAssignment:
+    """Saves or updates a player's team assignment for a specific room."""
+    if team_id not in ("team_a", "team_b"):
+        raise ValueError("Invalid team_id. Must be 'team_a' or 'team_b'.")
+
+    result = await session.execute(
+        select(RoomTeamAssignment)
+        .where(RoomTeamAssignment.room_id == room_id)
+        .where(RoomTeamAssignment.player_id == player_id)
+    )
+    assignment = result.scalars().first()
+
+    if assignment:
+        assignment.team_id = team_id
+    else:
+        assignment = RoomTeamAssignment(room_id=room_id, player_id=player_id, team_id=team_id)
+        session.add(assignment)
+
+    try:
+        await session.commit()
+        await session.refresh(assignment)
+        return assignment
+    except Exception:
+        await session.rollback()
+        raise
+
+async def get_room_team_assignments(session: AsyncSession, room_id: int) -> Dict[str, str]:
+    """Returns a dictionary of player_id -> team_id for a specific room."""
+    result = await session.execute(
+        select(RoomTeamAssignment)
+        .where(RoomTeamAssignment.room_id == room_id)
+    )
+    assignments = result.scalars().all()
+    return {a.player_id: a.team_id for a in assignments}

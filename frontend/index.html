@@ -168,29 +168,23 @@
             <button id="waiting-copy-code-btn" class="btn-icon" title="Copy code">📋</button>
           </div>
         </div>
-        <div class="waiting-table">
-          <div class="waiting-seat top" id="waiting-seat-0">
-            <div class="seat-avatar">?</div>
-            <div class="seat-name">Waiting...</div>
+        <div class="waiting-teams">
+          <div class="team-column" id="team-a-col">
+            <h3 class="team-title">Team A</h3>
+            <div class="team-slots" id="team-a-slots">
+              <!-- Dynamically populated -->
+            </div>
+            <button id="join-team-a-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_a">Join Team A</button>
           </div>
-          <div class="waiting-seat-row">
-            <div class="waiting-seat left" id="waiting-seat-3">
-              <div class="seat-avatar">?</div>
-              <div class="seat-name">Waiting...</div>
+          
+          <div class="vs-divider">VS</div>
+
+          <div class="team-column" id="team-b-col">
+            <h3 class="team-title">Team B</h3>
+            <div class="team-slots" id="team-b-slots">
+              <!-- Dynamically populated -->
             </div>
-            <div class="waiting-table-center">
-              <div class="table-felt">
-                <span class="table-logo">M</span>
-              </div>
-            </div>
-            <div class="waiting-seat right" id="waiting-seat-1">
-              <div class="seat-avatar">?</div>
-              <div class="seat-name">Waiting...</div>
-            </div>
-          </div>
-          <div class="waiting-seat bottom" id="waiting-seat-2">
-            <div class="seat-avatar">?</div>
-            <div class="seat-name">Waiting...</div>
+            <button id="join-team-b-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_b">Join Team B</button>
           </div>
         </div>
         <div class="waiting-actions">

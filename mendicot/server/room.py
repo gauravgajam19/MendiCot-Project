@@ -8,7 +8,7 @@ from mendicot.core.models.player import Player
 from mendicot.core.models.card import Card, Suit, Rank
 from mendicot.server.schemas import ServerMessage
 from mendicot.server.serializers import serialize_room_snapshot
-from mendicot.db.cache import save_room_state, save_game_state, delete_room_state
+from mendicot.db.cache import save_room_state, save_game_state, delete_room_state, save_team_assignments, delete_team_assignments
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,7 @@ class Room:
         self.connections: Dict[str, WebSocket] = {} # player_id → websocket
         self.engine: Optional[GameEngine] = None
         self.host_id: Optional[str] = host_id
+        self.team_assignments: Dict[str, str] = {}
         self._lock = asyncio.Lock()
         print(f"DEBUG New Room() object created! room_id={room_id}, memory id={id(self)}")
         logger.info("room created: %s", self.room_id)
@@ -137,6 +138,15 @@ class Room:
             self.player_order.append(player_id)
             self.connections[player_id] = websocket
             
+            # Auto-assign team if new
+            if player_id not in self.team_assignments:
+                team_a_count = sum(1 for t in self.team_assignments.values() if t == "team_a")
+                team_b_count = sum(1 for t in self.team_assignments.values() if t == "team_b")
+                self.team_assignments[player_id] = "team_a" if team_a_count <= team_b_count else "team_b"
+                logger.info("player joined room: %s in room %s, assigned to %s", player_id, self.room_id, self.team_assignments[player_id])
+                # Save to redis
+                asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
+            
             # Assign host if none exists
             if self.host_id is None:
                 self.host_id = player_id
@@ -166,12 +176,18 @@ class Room:
                 else:
                     self.host_id = None
 
+            if player_id in self.team_assignments:
+                del self.team_assignments[player_id]
+                logger.info("team assignment removed for %s in room %s", player_id, self.room_id)
+                asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
+
             if self.connections:
                 await self._broadcast_snapshot()
             else:
                 # Room is empty — clean up Redis backup.
                 try:
                     await delete_room_state(self.room_id)
+                    await delete_team_assignments(self.room_id)
                 except Exception as exc:
                     logger.error("Redis cleanup failed for room %s: %s", self.room_id, exc)
 
@@ -193,12 +209,46 @@ class Room:
                 await self._handle_start_game(player_id)
             elif action == "PLAY_CARD":
                 await self._handle_play_card(player_id, data)
+            elif action == "SWITCH_TEAM":
+                await self._handle_switch_team(player_id, data)
             else:
                 await self._send_error_by_id(player_id, f"Unknown action: {action}")
 
     # ------------------------------------------------------------------
     #  Game action handlers (called under lock)
     # ------------------------------------------------------------------
+
+    async def _handle_switch_team(self, player_id: str, data: Optional[Dict[str, Any]]) -> None:
+        if self.engine:
+            await self._send_error_by_id(player_id, "Cannot switch teams after game started.")
+            return
+
+        if not data or "target_team" not in data:
+            await self._send_error_by_id(player_id, "target_team is required.")
+            return
+
+        target_team = data["target_team"]
+        if target_team not in ("team_a", "team_b"):
+            await self._send_error_by_id(player_id, "Invalid team.")
+            return
+
+        current_team = self.team_assignments.get(player_id)
+        if current_team == target_team:
+            return
+
+        # Check capacity
+        target_team_count = sum(1 for t in self.team_assignments.values() if t == target_team)
+        max_per_team = self.game_mode // 2
+        if target_team_count >= max_per_team:
+            logger.warning("invalid team switch: %s tried to join %s in room %s: team full", player_id, target_team, self.room_id)
+            await self._send_error_by_id(player_id, f"{target_team} is full.")
+            return
+
+        self.team_assignments[player_id] = target_team
+        logger.info("player switched team: %s from %s to %s in room %s", player_id, current_team, target_team, self.room_id)
+        
+        asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
+        await self._broadcast_snapshot()
 
     async def _handle_start_game(self, player_id: str) -> None:
         if self.host_id and player_id != self.host_id:
@@ -218,7 +268,21 @@ class Room:
                 f"Need exactly {self.game_mode} players to start. Currently {len(self.player_order)}.")
             return
 
+        # Validate team balance
+        team_a_count = sum(1 for t in self.team_assignments.values() if t == "team_a")
+        team_b_count = sum(1 for t in self.team_assignments.values() if t == "team_b")
+        if team_a_count != team_b_count:
+            logger.warning("game start blocked: invalid team configuration in room %s", self.room_id)
+            await self._send_error_by_id(player_id, "Teams must be balanced to start.")
+            return
+            
+        logger.info("team assignment validated for room %s: %s", self.room_id, self.team_assignments)
+
         players = [Player(pid, f"Player {pid}") for pid in self.player_order]
+        # Assign chosen teams
+        for player in players:
+            player.team_id = self.team_assignments.get(player.player_id)
+
         try:
             self.engine = GameEngine(players)
             self.engine.start_game()

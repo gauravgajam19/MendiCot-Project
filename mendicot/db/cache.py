@@ -151,3 +151,29 @@ async def delete_room_state(room_code: str) -> None:
     redis = get_redis()
     await redis.delete(f"{ROOM_STATE_BACKUP_PREFIX}{room_code}")
 
+TEAM_ASSIGN_PREFIX = "team_assign:"
+
+async def save_team_assignments(room_code: str, assignments: dict) -> None:
+    """Saves team assignments to Redis."""
+    validate_redis_key_part(room_code, "room_code")
+    redis = get_redis()
+    await redis.set(f"{TEAM_ASSIGN_PREFIX}{room_code}", json.dumps(assignments), ex=3600)
+
+async def load_team_assignments(room_code: str) -> Optional[dict]:
+    """Loads team assignments from Redis."""
+    validate_redis_key_part(room_code, "room_code")
+    redis = get_redis()
+    data = await redis.get(f"{TEAM_ASSIGN_PREFIX}{room_code}")
+    if data:
+        try:
+            return json.loads(data)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+async def delete_team_assignments(room_code: str) -> None:
+    """Removes team assignments from Redis."""
+    validate_redis_key_part(room_code, "room_code")
+    redis = get_redis()
+    await redis.delete(f"{TEAM_ASSIGN_PREFIX}{room_code}")
+

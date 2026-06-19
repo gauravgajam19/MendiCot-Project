@@ -115,6 +115,11 @@ export class GameState extends EventTarget {
     return this.roomSnapshot?.status ?? null;
   }
 
+  /** @returns {object} Dictionary mapping player IDs to team IDs. */
+  get teamAssignments() {
+    return this.roomSnapshot?.team_assignments ?? {};
+  }
+
   /** @returns {object|null} The game_state sub-object (only when playing). */
   get serverState() {
     return this.roomSnapshot?.game_state ?? null;
