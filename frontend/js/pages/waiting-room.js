@@ -54,10 +54,13 @@ function renderSeats(state) {
     const playerId = players[i] || null;
 
     if (playerId) {
+      const isHost = playerId === state.hostId;
       seat.classList.add('occupied');
       seat.innerHTML = `
         <div class="seat-avatar">${playerId.charAt(0).toUpperCase()}</div>
-        <div class="seat-name">${playerId}</div>
+        <div class="seat-name">
+          ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''}
+        </div>
       `;
     } else {
       seat.classList.remove('occupied');
@@ -75,7 +78,16 @@ function renderSeats(state) {
 
   // Enable/disable start button
   if (startBtn) {
-    startBtn.disabled = players.length !== maxPlayers;
+    const isHost = state.playerId === state.hostId;
+    if (!isHost) {
+      startBtn.disabled = true;
+      startBtn.title = "Only the host can start the game";
+      startBtn.textContent = "Waiting for Host...";
+    } else {
+      startBtn.disabled = players.length !== maxPlayers;
+      startBtn.title = "";
+      startBtn.textContent = "Start Game";
+    }
   }
 }
 
@@ -105,9 +117,9 @@ export function init(state, ws, router) {
     }
   });
 
-  // Start game (only works when room is full)
+  // Start game (only works when room is full and player is host)
   startBtn.addEventListener('click', () => {
-    if (state.playerCount === state.maxPlayers) {
+    if (state.playerCount === state.maxPlayers && state.playerId === state.hostId) {
       ws.send('START_GAME', state.roomId);
     }
   });

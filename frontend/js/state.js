@@ -85,6 +85,11 @@ export class GameState extends EventTarget {
     return this.roomSnapshot?.room_id ?? null;
   }
 
+  /** @returns {string|null} The host ID of the room. */
+  get hostId() {
+    return this.roomSnapshot?.host_id ?? null;
+  }
+
   /** @returns {number|null} Game mode (4, 6, or 8). */
   get gameMode() {
     return this.roomSnapshot?.game_mode ?? null;

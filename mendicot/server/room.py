@@ -25,7 +25,7 @@ class Room:
     state changes.
     """
 
-    def __init__(self, room_id: str, game_mode: int = 4):
+    def __init__(self, room_id: str, game_mode: int = 4, host_id: Optional[str] = None):
         if game_mode not in (4, 6, 8):
             raise ValueError(f"game_mode must be 4, 6, or 8, got {game_mode}")
 
@@ -34,8 +34,10 @@ class Room:
         self.player_order: List[str] = []          # ordered list — source of truth
         self.connections: Dict[str, WebSocket] = {} # player_id → websocket
         self.engine: Optional[GameEngine] = None
+        self.host_id: Optional[str] = host_id
         self._lock = asyncio.Lock()
         print(f"DEBUG New Room() object created! room_id={room_id}, memory id={id(self)}")
+        logger.info("room created: %s", self.room_id)
 
     # ------------------------------------------------------------------
     #  Snapshot helpers
@@ -80,6 +82,7 @@ class Room:
                 "room_id": self.room_id,
                 "game_mode": self.game_mode,
                 "players": list(self.player_order),
+                "host_id": self.host_id,
             })
         except Exception as exc:
             logger.error("Redis backup failed for room %s: %s", self.room_id, exc)
@@ -133,6 +136,12 @@ class Room:
             # Add player to ordered list AND connection map atomically.
             self.player_order.append(player_id)
             self.connections[player_id] = websocket
+            
+            # Assign host if none exists
+            if self.host_id is None:
+                self.host_id = player_id
+                logger.info("host assigned: %s for room %s", player_id, self.room_id)
+
             logger.info("Player %s joined room %s (%d/%d)",
                         player_id, self.room_id,
                         len(self.player_order), self.game_mode)
@@ -149,6 +158,13 @@ class Room:
 
             self._remove_connection(player_id)
             logger.info("Player %s left room %s", player_id, self.room_id)
+
+            if player_id == self.host_id:
+                if self.player_order:
+                    self.host_id = self.player_order[0]
+                    logger.info("host assigned: %s for room %s (reassignment)", self.host_id, self.room_id)
+                else:
+                    self.host_id = None
 
             if self.connections:
                 await self._broadcast_snapshot()
@@ -185,6 +201,13 @@ class Room:
     # ------------------------------------------------------------------
 
     async def _handle_start_game(self, player_id: str) -> None:
+        if self.host_id and player_id != self.host_id:
+            logger.warning("unauthorized player attempted game start: %s in room %s", player_id, self.room_id)
+            await self._send_error_by_id(player_id, "Only the room host can start the game.")
+            return
+
+        logger.info("host requested game start: %s in room %s", player_id, self.room_id)
+
         if self.engine:
             await self._send_error_by_id(player_id, "Game already started.")
             return
@@ -199,7 +222,7 @@ class Room:
         try:
             self.engine = GameEngine(players)
             self.engine.start_game()
-            logger.info("Game started in room %s", self.room_id)
+            logger.info("game started successfully in room %s", self.room_id)
             await self._broadcast_snapshot()
         except Exception as exc:
             self.engine = None
