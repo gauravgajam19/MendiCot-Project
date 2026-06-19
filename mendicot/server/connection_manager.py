@@ -100,17 +100,21 @@ class ConnectionManager:
 
     async def _handle_create_room(self, player_id: str,
                                   data: Optional[Dict]) -> None:
+        logger.info("[JOIN-TRACE] CREATE_ROOM received from player=%s data=%s", player_id, data)
         room_id = data.get("room_id") if data else None
         if not room_id:
+            logger.warning("[JOIN-TRACE] CREATE_ROOM rejected: no room_id from player=%s", player_id)
             await self._send_error(player_id, "room_id is required for CREATE_ROOM.")
             return
 
         game_mode = data.get("game_mode", 4) if data else 4
         if game_mode not in (4, 6, 8):
+            logger.warning("[JOIN-TRACE] CREATE_ROOM rejected: bad game_mode=%s from player=%s", game_mode, player_id)
             await self._send_error(player_id, "game_mode must be 4, 6, or 8.")
             return
 
         if room_id in self.rooms:
+            logger.warning("[JOIN-TRACE] CREATE_ROOM rejected: room=%s already exists (player=%s)", room_id, player_id)
             await self._send_error(player_id, f"Room {room_id} already exists.")
             return
 
@@ -120,6 +124,7 @@ class ConnectionManager:
         # Create and join
         ws = self.active_connections.get(player_id)
         if not ws:
+            logger.error("[JOIN-TRACE] CREATE_ROOM failed: no active WS for player=%s", player_id)
             return
 
         room = Room(room_id, game_mode=game_mode)
@@ -127,16 +132,21 @@ class ConnectionManager:
         success = await room.add_player(player_id, ws)
         if success:
             self.player_rooms[player_id] = room_id
-            logger.info("Room %s created by %s (mode=%d).", room_id, player_id, game_mode)
+            logger.info("[JOIN-TRACE] CREATE_ROOM success: room=%s player=%s mode=%d. Broadcasting snapshot.", room_id, player_id, game_mode)
+        else:
+            logger.error("[JOIN-TRACE] CREATE_ROOM failed: add_player returned False for room=%s player=%s", room_id, player_id)
 
     async def _handle_join_room(self, player_id: str,
                                 data: Optional[Dict]) -> None:
+        logger.info("[JOIN-TRACE] JOIN_ROOM received from player=%s data=%s", player_id, data)
         room_id = data.get("room_id") if data else None
         if not room_id:
+            logger.warning("[JOIN-TRACE] JOIN_ROOM rejected: no room_id from player=%s", player_id)
             await self._send_error(player_id, "room_id is required for JOIN_ROOM.")
             return
 
         if room_id not in self.rooms:
+            logger.warning("[JOIN-TRACE] JOIN_ROOM rejected: room=%s does not exist (player=%s). Known rooms: %s", room_id, player_id, list(self.rooms.keys()))
             await self._send_error(player_id, f"Room {room_id} does not exist.")
             return
 
@@ -145,12 +155,16 @@ class ConnectionManager:
 
         ws = self.active_connections.get(player_id)
         if not ws:
+            logger.error("[JOIN-TRACE] JOIN_ROOM failed: no active WS for player=%s", player_id)
             return
 
         room = self.rooms[room_id]
         success = await room.add_player(player_id, ws)
         if success:
             self.player_rooms[player_id] = room_id
+            logger.info("[JOIN-TRACE] JOIN_ROOM success: player=%s joined room=%s (%d/%d). Broadcasting snapshot.", player_id, room_id, len(room.player_order), room.game_mode)
+        else:
+            logger.warning("[JOIN-TRACE] JOIN_ROOM failed: add_player returned False for player=%s room=%s (room full?)", player_id, room_id)
 
     async def _handle_leave_room(self, player_id: str) -> None:
         await self._leave_current_room(player_id)

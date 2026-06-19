@@ -46,10 +46,25 @@ function handleJoin(state, ws, router) {
     return;
   }
 
+  // Guard: WebSocket must be connected before we can send
+  if (ws.getStatus() !== 'CONNECTED') {
+    console.warn('[JOIN] WebSocket not connected, status:', ws.getStatus());
+    errorSpan.textContent = 'Not connected to server. Please wait or re-login.';
+    return;
+  }
+
+  console.log('[JOIN] Sending JOIN_ROOM for room:', roomCode);
+
   // Server adds us to the room and sends back a ROOM_SNAPSHOT.
   // No client-side state pre-population.
-  ws.send('JOIN_ROOM', roomCode);
-  router.navigate('waiting');
+  const sent = ws.send('JOIN_ROOM', roomCode);
+  if (sent) {
+    console.log('[JOIN] JOIN_ROOM sent successfully, navigating to waiting room');
+    router.navigate('waiting');
+  } else {
+    console.error('[JOIN] JOIN_ROOM send failed — socket dropped the message');
+    errorSpan.textContent = 'Failed to send join request. Please try again.';
+  }
 }
 
 /**

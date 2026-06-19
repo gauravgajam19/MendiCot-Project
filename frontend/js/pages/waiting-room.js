@@ -30,6 +30,12 @@ let leaveBtn;
 /** Bound handler reference so we can remove it on leave. */
 let snapshotHandler = null;
 
+/** Safety timeout ID — if no snapshot arrives within this period, we bail. */
+let joinTimeoutId = null;
+
+/** How long to wait for a ROOM_SNAPSHOT before giving up (ms). */
+const JOIN_TIMEOUT_MS = 5000;
+
 /**
  * Render seats based on the server snapshot by updating static HTML elements.
  * @param {import('../state.js').GameState} state
@@ -116,7 +122,9 @@ export function init(state, ws, router) {
 /**
  * Called when the waiting room becomes active.
  */
-export function onEnter(state, _ws, _router) {
+export function onEnter(state, _ws, router) {
+  console.log('[WAITING] onEnter — roomId:', state.roomId, 'snapshot:', !!state.roomSnapshot);
+
   // Display room code from snapshot
   if (codeDisplay) {
     codeDisplay.textContent = state.roomId || '—';
@@ -128,6 +136,14 @@ export function onEnter(state, _ws, _router) {
   // Listen for snapshot changes to re-render seats in real time
   snapshotHandler = () => {
     console.log('[TRACE] D) waiting-room.js received snapshotchange');
+
+    // Snapshot arrived — cancel the safety timeout
+    if (joinTimeoutId) {
+      clearTimeout(joinTimeoutId);
+      joinTimeoutId = null;
+      console.log('[WAITING] Snapshot received, safety timeout cleared');
+    }
+
     // Update room code display in case snapshot arrived after page entered
     if (codeDisplay && state.roomId) {
       codeDisplay.textContent = state.roomId;
@@ -135,6 +151,21 @@ export function onEnter(state, _ws, _router) {
     renderSeats(state);
   };
   state.addEventListener('snapshotchange', snapshotHandler);
+
+  // Safety timeout: if we entered the waiting room but no snapshot arrives
+  // (e.g. the join/create message was dropped), bail back to create-room.
+  if (!state.roomSnapshot) {
+    console.log('[WAITING] No snapshot yet — starting safety timeout (%dms)', JOIN_TIMEOUT_MS);
+    joinTimeoutId = setTimeout(() => {
+      joinTimeoutId = null;
+      // Only bail if we still have no snapshot
+      if (!state.roomSnapshot) {
+        console.error('[WAITING] Safety timeout: no ROOM_SNAPSHOT received. Navigating back.');
+        showToast('Failed to join room — no response from server. Please try again.', 'error');
+        router.navigate('create-room');
+      }
+    }, JOIN_TIMEOUT_MS);
+  }
 }
 
 /**
@@ -144,5 +175,9 @@ export function onLeave(state, _ws, _router) {
   if (snapshotHandler) {
     state.removeEventListener('snapshotchange', snapshotHandler);
     snapshotHandler = null;
+  }
+  if (joinTimeoutId) {
+    clearTimeout(joinTimeoutId);
+    joinTimeoutId = null;
   }
 }

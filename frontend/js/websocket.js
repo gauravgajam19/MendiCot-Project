@@ -88,11 +88,12 @@ export class GameWebSocket {
    * @param {string} action
    * @param {string|null} roomId
    * @param {object|null} data
+   * @returns {boolean} true if the message was sent, false if dropped
    */
   send(action, roomId = null, data = null) {
     if (!this.#socket || this.#socket.readyState !== WebSocket.OPEN) {
-      console.warn('[WS] Cannot send — socket is not open');
-      return;
+      console.warn(`[WS] Cannot send "${action}" — socket is not open (status: ${this.#status})`);
+      return false;
     }
 
     const payload = { action };
@@ -102,6 +103,7 @@ export class GameWebSocket {
     const raw = JSON.stringify(payload);
     if (isDev()) console.debug('[WS ➤]', raw);
     this.#socket.send(raw);
+    return true;
   }
 
   /**
@@ -147,7 +149,8 @@ export class GameWebSocket {
       this.#reconnectAttempt > 0 ? STATUS.RECONNECTING : STATUS.CONNECTING,
     );
 
-    const url = `ws://${location.host}/ws/${this.#playerId}`;
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${protocol}//${location.host}/ws/${this.#playerId}`;
     if (isDev()) console.debug('[WS] Opening', url);
 
     this.#socket = new WebSocket(url);

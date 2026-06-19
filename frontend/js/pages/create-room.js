@@ -57,10 +57,25 @@ export function init(state, ws, router) {
       return;
     }
 
+    // Guard: WebSocket must be connected before we can send
+    if (ws.getStatus() !== 'CONNECTED') {
+      console.warn('[CREATE] WebSocket not connected, status:', ws.getStatus());
+      showToast('Not connected to server. Please wait or re-login.', 'error');
+      return;
+    }
+
+    console.log('[CREATE] Sending CREATE_ROOM for room:', roomCode);
+
     // Server creates the room and sends back a ROOM_SNAPSHOT.
     // No client-side state pre-population.
-    ws.send('CREATE_ROOM', roomCode, { game_mode: 4 });
-    router.navigate('waiting');
+    const sent = ws.send('CREATE_ROOM', roomCode, { game_mode: 4 });
+    if (sent) {
+      console.log('[CREATE] CREATE_ROOM sent successfully, navigating to waiting room');
+      router.navigate('waiting');
+    } else {
+      console.error('[CREATE] CREATE_ROOM send failed — socket dropped the message');
+      showToast('Failed to create room. Please try again.', 'error');
+    }
   });
 
   // Navigate to the join-room page
