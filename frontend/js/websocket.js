@@ -96,12 +96,24 @@ export class GameWebSocket {
       return false;
     }
 
+    // Guard: if roomId is not a string, the caller likely forgot the roomId
+    // argument and passed the data object in its place.
+    if (roomId !== null && typeof roomId !== 'string') {
+      console.error(
+        `[WS] BUG: roomId is not a string for action "${action}". ` +
+        `Got ${typeof roomId}:`, roomId,
+        '— Treating it as data instead.'
+      );
+      data = roomId;
+      roomId = null;
+    }
+
     const payload = { action };
     if (roomId !== null) payload.room_id = roomId;
     if (data !== null) payload.data = data;
 
     const raw = JSON.stringify(payload);
-    if (isDev()) console.debug('[WS ➤]', raw);
+    console.log(`[WS ➤] Sending action=${action} roomId=${roomId} payload=${raw}`);
     this.#socket.send(raw);
     return true;
   }
