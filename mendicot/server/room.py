@@ -219,6 +219,7 @@ class Room:
     # ------------------------------------------------------------------
 
     async def _handle_switch_team(self, player_id: str, data: Optional[Dict[str, Any]]) -> None:
+        logger.info(f"Team switch request received from {player_id} in room {self.room_id} with data {data}")
         if self.engine:
             await self._send_error_by_id(player_id, "Cannot switch teams after game started.")
             return

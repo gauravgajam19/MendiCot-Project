@@ -167,7 +167,8 @@ export function init(state, ws, router) {
     btn.addEventListener('click', (e) => {
       const targetTeam = e.target.dataset.team;
       if (targetTeam && targetTeam !== state.teamAssignments?.[state.playerId]) {
-        ws.send('SWITCH_TEAM', { target_team: targetTeam });
+        console.log(`[WAITING] Requesting team switch to ${targetTeam} for room ${state.roomId}`);
+        ws.send('SWITCH_TEAM', state.roomId, { target_team: targetTeam });
       }
     });
   });

@@ -93,11 +93,13 @@ async def websocket_endpoint(websocket: WebSocket, player_id: str):
     try:
         while True:
             data = await websocket.receive_json()
+            logger.info(f"Received payload from {player_id}: {data}")
             
             # Validate input structure using Pydantic
             try:
                 msg = ClientMessage(**data)
             except ValidationError as e:
+                logger.warning(f"Invalid payload rejected from {player_id}: {data} - Error: {e}")
                 error_resp = ServerMessage(action="ERROR", error=f"Invalid message format: {e}")
                 await websocket.send_json(error_resp.dict(exclude_none=True))
                 continue
