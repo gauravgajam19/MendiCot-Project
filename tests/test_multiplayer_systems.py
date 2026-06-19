@@ -163,6 +163,11 @@ def test_player_leaving_room():
     ws1.close()
 
     # Once all players are gone, the room must be deleted
+    import time
+    for _ in range(20):
+        if room_id not in manager.rooms:
+            break
+        time.sleep(0.05)
     assert room_id not in manager.rooms
 
 
@@ -184,15 +189,30 @@ def test_player_disconnect_cleanup():
     # Disconnect p2 (close client socket)
     ws2.close()
 
-    # Player 1 should receive updated ROOM_SNAPSHOT without p2
-    msg = ws1.receive_json()
-    assert msg["action"] == "ROOM_SNAPSHOT"
-    assert "p2" not in msg["data"]["players"]
-
+    # Player 1 should receive updated ROOM_SNAPSHOT showing p2's connection status change
+    # Wait, the snapshot doesn't track connection status. It just broadcasts.
+    # Actually, we no longer broadcast on disconnect since they are kept in the room!
+    # So we don't expect a ROOM_SNAPSHOT here.
+    
+    # Wait for the async disconnect task to run
+    import time
+    for _ in range(20):
+        if "p2" not in manager.active_connections:
+            break
+        time.sleep(0.05)
+    
     assert "p2" not in manager.active_connections
-    assert "p2" not in manager.player_rooms
+    assert manager.player_rooms.get("p2") == room_id  # Kept in room!
 
     ws1.close()
+    
+    # Wait for room to be destroyed
+    for _ in range(20):
+        if room_id not in manager.rooms:
+            break
+        time.sleep(0.05)
+    
+    # Now ALL players (p1, p2) are disconnected, so room should be destroyed
     assert room_id not in manager.rooms
 
 
@@ -356,21 +376,23 @@ def test_websocket_reconnect_logic():
     # Disconnect Player 1
     ws1.close()
 
-    # Other players receive updated snapshot (p1 removed from player_order)
-    for ws in [ws2, ws3, ws4]:
-        snap = ws.receive_json()
-        assert snap["action"] == "ROOM_SNAPSHOT"
-        assert "p1" not in snap["data"]["players"]
-
+    # Players no longer receive an updated snapshot simply on disconnect
+    # because p1 is retained in the room's player_order.
+    
+    # Wait for the async disconnect task to run
+    for _ in range(20):
+        if "p1" not in manager.rooms[room_id].connections:
+            break
+        time.sleep(0.05)
+    
     assert "p1" not in manager.rooms[room_id].connections
 
     # Reconnect Player 1 via RECONNECT
     ws1_reconnected = client.websocket_connect("/ws/p1")
 
-    # Since p1 was removed from player_order on disconnect,
-    # RECONNECT won't find them. They need to JOIN again.
-    # This tests the JOIN path for reconnection.
-    ws1_reconnected.send_json({"action": "JOIN_ROOM", "room_id": room_id})
+    # Since p1 is kept in player_order on disconnect,
+    # RECONNECT will successfully find them.
+    ws1_reconnected.send_json({"action": "RECONNECT", "room_id": room_id})
 
     # All players get updated snapshot with p1 back
     for ws in [ws1_reconnected, ws2, ws3, ws4]:

@@ -103,6 +103,14 @@ ws.on('ROOM_SNAPSHOT', (data) => {
 ws.on('ERROR', (data) => {
   const message = typeof data === 'string' ? data : data.error || 'Unknown error';
   showToast(message, 'error');
+
+  // If the server rejects our room membership, clear ghost state and force navigation
+  if (message.includes('Not in a room') || 
+      message.includes('Room no longer exists') || 
+      message.includes('You are not a member')) {
+    state.clearRoom();
+    router.navigate('home');
+  }
 });
 
 ws.onStatusChange((status) => {
@@ -169,6 +177,9 @@ document.getElementById('nav-profile-btn')?.addEventListener('click', () => {
 });
 
 document.getElementById('nav-logout-btn')?.addEventListener('click', () => {
+  if (state.roomId) {
+    ws.send('LEAVE_ROOM', state.roomId);
+  }
   ws.disconnect();
   state.reset();
   router.navigate('login');

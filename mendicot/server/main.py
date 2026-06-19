@@ -108,10 +108,10 @@ async def websocket_endpoint(websocket: WebSocket, player_id: str):
             
     except WebSocketDisconnect:
         logger.info(f"WebSocket disconnected for player {player_id}")
-        await manager.disconnect(player_id)
+        await manager.disconnect(player_id, websocket)
     except Exception as e:
         logger.error(f"Unexpected error for player {player_id}: {e}")
-        await manager.disconnect(player_id)
+        await manager.disconnect(player_id, websocket)
 
 @app.api_route("/join", methods=["GET", "POST"])
 async def join_endpoint():

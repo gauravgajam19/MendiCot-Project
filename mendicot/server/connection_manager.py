@@ -37,26 +37,32 @@ class ConnectionManager:
         self.active_connections[player_id] = websocket
         logger.info("Player %s connected via WebSocket.", player_id)
 
-    async def disconnect(self, player_id: str) -> None:
-        """Handle a player disconnect: leave room, clean up."""
-        # Close socket
-        ws = self.active_connections.pop(player_id, None)
-        if ws:
-            try:
-                await ws.close()
-            except Exception:
-                pass
-            logger.info("Player %s disconnected.", player_id)
+    async def disconnect(self, player_id: str, websocket: Optional[WebSocket] = None) -> None:
+        """Handle a player disconnect: close socket, but keep in room for reconnect."""
+        # Only remove the websocket if it matches the currently active one (fixes race condition)
+        if websocket is None or self.active_connections.get(player_id) == websocket:
+            ws = self.active_connections.pop(player_id, None)
+            if ws:
+                try:
+                    await ws.close()
+                except Exception:
+                    pass
+                logger.info("Player %s disconnected.", player_id)
+            
+            # NOTE: We deliberately do NOT remove the player from the room here.
+            # This allows them to auto-reconnect if their network drops briefly.
+            # They will only be removed when they send an explicit LEAVE_ROOM action.
 
-        # Leave room
-        room_id = self.player_rooms.pop(player_id, None)
-        if room_id:
-            room = self.rooms.get(room_id)
-            if room:
-                await room.remove_player(player_id)
-                if room.is_empty:
-                    del self.rooms[room_id]
-                    logger.info("Room %s destroyed (empty).", room_id)
+            room_id = self.player_rooms.get(player_id)
+            if room_id:
+                room = self.rooms.get(room_id)
+                if room:
+                    any_connected = any(pid in self.active_connections for pid in room.player_order)
+                    if not any_connected:
+                        for pid in room.player_order:
+                            self.player_rooms.pop(pid, None)
+                        del self.rooms[room_id]
+                        logger.info("Room %s destroyed (all players disconnected).", room_id)
 
     # ------------------------------------------------------------------
     #  Message routing
