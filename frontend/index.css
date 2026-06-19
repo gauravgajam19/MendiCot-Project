@@ -459,6 +459,7 @@ p {
   object-fit: contain;
   background: transparent;
   display: inline-block;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6));
 }
 
 .nav-links {
@@ -548,11 +549,13 @@ p {
   height: auto;
   object-fit: contain;
   background: transparent;
-  transition: transform 0.3s ease;
+  transition: transform 0.3s ease, filter 0.3s ease;
+  filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.4));
 }
 
 .home-logo:hover {
   transform: translateY(-4px) scale(1.01);
+  filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.6));
 }
 
 .home-title .accent {
@@ -694,11 +697,13 @@ p {
   display: block;
   object-fit: contain;
   background: transparent;
-  transition: transform 0.3s ease;
+  transition: transform 0.3s ease, filter 0.3s ease;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.5));
 }
 
 .auth-logo:hover {
   transform: scale(1.02);
+  filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.7));
 }
 
 .auth-title {
