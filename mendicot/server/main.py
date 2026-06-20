@@ -89,6 +89,11 @@ async def shutdown_event():
 
 @app.websocket("/ws/{player_id}")
 async def websocket_endpoint(websocket: WebSocket, player_id: str):
+
+    logger.warning(
+        f"WEBSOCKET CONNECTION ATTEMPT -> player={player_id}, client={websocket.client}"
+    )
+
     await manager.connect(websocket, player_id)
     try:
         while True:
