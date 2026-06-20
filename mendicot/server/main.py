@@ -91,6 +91,13 @@ async def shutdown_event():
 async def websocket_endpoint(websocket: WebSocket, player_id: str):
 
     logger.warning(
+        f"BLOCKED TEST CONNECTION -> player={player_id}, client={websocket.client}"
+    )
+
+    await websocket.close(code=1008)
+    return
+
+    logger.warning(
         f"WEBSOCKET CONNECTION ATTEMPT -> player={player_id}, client={websocket.client}"
     )
 
