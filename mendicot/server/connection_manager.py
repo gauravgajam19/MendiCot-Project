@@ -26,6 +26,7 @@ class ConnectionManager:
         self.rooms: Dict[str, Room] = {}
         self.player_rooms: Dict[str, str] = {}   # player_id → room_id
         self.heartbeat_task: Optional[asyncio.Task] = None
+        self.last_activity: Dict[str, float] = {}
 
     # ------------------------------------------------------------------
     #  Connection lifecycle
@@ -35,6 +36,7 @@ class ConnectionManager:
         """Accept an incoming WebSocket and register the player."""
         await websocket.accept()
         self.active_connections[player_id] = websocket
+        self.last_activity[player_id] = asyncio.get_event_loop().time()
         logger.info("Player %s connected via WebSocket.", player_id)
 
     async def disconnect(self, player_id: str, websocket: Optional[WebSocket] = None) -> None:
@@ -42,7 +44,9 @@ class ConnectionManager:
         # Only remove the websocket if it matches the currently active one (fixes race condition)
         if websocket is None or self.active_connections.get(player_id) == websocket:
             ws = self.active_connections.pop(player_id, None)
+            self.last_activity.pop(player_id, None)
             if ws:
+                logger.info("PLAYER REMOVED FROM ACTIVE CONNECTIONS")
                 try:
                     await ws.close()
                 except Exception:
@@ -50,6 +54,7 @@ class ConnectionManager:
                 logger.info("Player %s disconnected.", player_id)
             # Remove player from room explicitly upon disconnect
             await self._leave_current_room(player_id)
+            logger.info("ROOM CLEANUP COMPLETED")
 
     # ------------------------------------------------------------------
     #  Message routing
@@ -58,6 +63,9 @@ class ConnectionManager:
     async def handle_message(self, player_id: str, action: str,
                              data: Optional[Dict] = None) -> None:
         """Route an incoming client message to the appropriate handler."""
+
+        if action not in ("PONG", "RECONNECT"):
+            self.last_activity[player_id] = asyncio.get_event_loop().time()
 
         if action == "CREATE_ROOM":
             await self._handle_create_room(player_id, data)
@@ -217,14 +225,26 @@ class ConnectionManager:
     async def _heartbeat_loop(self) -> None:
         while True:
             await asyncio.sleep(10)
+            now = asyncio.get_event_loop().time()
             dead: List[str] = []
+            timeout: List[str] = []
+            
             for player_id, ws in self.active_connections.items():
+                last_time = self.last_activity.get(player_id, now)
+                if now - last_time > 60.0:
+                    timeout.append(player_id)
+                    continue
+
                 try:
                     await ws.send_json(
                         ServerMessage(action="PING").dict(exclude_none=True)
                     )
                 except Exception:
                     dead.append(player_id)
+
+            for pid in timeout:
+                logger.info("PLAYER TIMED OUT")
+                await self.disconnect(pid)
 
             for pid in dead:
                 await self.disconnect(pid)
