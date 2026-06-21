@@ -40,7 +40,7 @@ class TeamAssigner:
     """
     
     @staticmethod
-    def assign_teams(players: List[Player]) -> List[Team]:
+    def assign_teams(players: List[Player], team_names: Dict[str, str] = None) -> List[Team]:
         """
         Assigns players to teams.
         
@@ -52,6 +52,7 @@ class TeamAssigner:
         
         Args:
             players: A list of Player objects in table seating order.
+            team_names: Optional dictionary mapping team IDs to their custom names.
             
         Returns:
             A list of Team objects with assigned players.
@@ -71,8 +72,11 @@ class TeamAssigner:
         if len(set(player_ids)) != num_players:
             raise ValueError("All players must have unique player IDs.")
             
-        team_a = Team(team_id="team_a", name="Team A")
-        team_b = Team(team_id="team_b", name="Team B")
+        team_a_name = team_names.get("team_a", "Team A") if team_names else "Team A"
+        team_b_name = team_names.get("team_b", "Team B") if team_names else "Team B"
+        
+        team_a = Team(team_id="team_a", name=team_a_name)
+        team_b = Team(team_id="team_b", name=team_b_name)
         
         for i, player in enumerate(players):
             if i % 2 == 0:

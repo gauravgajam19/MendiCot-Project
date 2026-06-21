@@ -40,6 +40,8 @@ export class GameState extends EventTarget {
   setPlayer(id, name) {
     this.playerId = id;
     this.playerName = name;
+    sessionStorage.setItem('playerId', id);
+    sessionStorage.setItem('playerName', name);
     this.dispatchEvent(new CustomEvent('playerchange', { detail: { id, name } }));
   }
 
@@ -60,6 +62,9 @@ export class GameState extends EventTarget {
   updateFromSnapshot(snapshot) {
     console.log('[TRACE] B) state.updateFromSnapshot called', snapshot);
     this.roomSnapshot = snapshot;
+    if (snapshot && snapshot.room_id) {
+      sessionStorage.setItem('roomId', snapshot.room_id);
+    }
     console.log('[TRACE] C) snapshotchange event dispatched');
     this.dispatchEvent(new CustomEvent('snapshotchange', { detail: snapshot }));
   }
@@ -71,9 +76,35 @@ export class GameState extends EventTarget {
     this.connectionStatus = 'DISCONNECTED';
     this.roomSnapshot = null;
 
+    sessionStorage.removeItem('playerId');
+    sessionStorage.removeItem('playerName');
+    sessionStorage.removeItem('roomId');
+
     this.dispatchEvent(new CustomEvent('playerchange', { detail: null }));
     this.dispatchEvent(new CustomEvent('connectionchange', { detail: { status: 'DISCONNECTED' } }));
     this.dispatchEvent(new CustomEvent('snapshotchange', { detail: null }));
+  }
+
+  /** Clear only the room state when kicked or gracefully leaving a room. */
+  clearRoom() {
+    this.roomSnapshot = null;
+    sessionStorage.removeItem('roomId');
+    this.dispatchEvent(new CustomEvent('snapshotchange', { detail: null }));
+  }
+
+  /** Restore session from sessionStorage on browser refresh. */
+  restoreSession() {
+    const savedId = sessionStorage.getItem('playerId');
+    const savedName = sessionStorage.getItem('playerName');
+    
+    if (savedId && savedName) {
+      this.playerId = savedId;
+      this.playerName = savedName;
+      this.dispatchEvent(new CustomEvent('playerchange', { detail: { id: savedId, name: savedName } }));
+      console.log('[SESSION RESTORED] Player ID:', savedId);
+      return true;
+    }
+    return false;
   }
 
   /* ------------------------------------------------------------------ */
@@ -118,6 +149,21 @@ export class GameState extends EventTarget {
   /** @returns {object} Dictionary mapping player IDs to team IDs. */
   get teamAssignments() {
     return this.roomSnapshot?.team_assignments ?? {};
+  }
+
+  /** @returns {object} Dictionary mapping team IDs to team names. */
+  get teamNames() {
+    return this.roomSnapshot?.team_names ?? { team_a: "", team_b: "" };
+  }
+
+  /** @returns {object} Dictionary mapping team IDs to finalized status. */
+  get teamNamesFinalized() {
+    return this.roomSnapshot?.team_names_finalized ?? { team_a: false, team_b: false };
+  }
+
+  /** @returns {object} Dictionary mapping player IDs to boolean connected status. */
+  get playerStatus() {
+    return this.roomSnapshot?.player_status ?? {};
   }
 
   /** @returns {object|null} The game_state sub-object (only when playing). */

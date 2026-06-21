@@ -81,17 +81,21 @@ function getSeatPosition(playerId, seatMap) {
 /**
  * Render a single opponent seat (name, card count, face-down cards, turn class).
  */
-function renderOpponentSeat(player, nameEl, countEl, handEl, seatEl, currentTurnId) {
+function renderOpponentSeat(player, nameEl, countEl, handEl, seatEl, currentTurnId, state) {
   if (!player) {
-    if (nameEl)  nameEl.textContent  = '';
+    if (nameEl)  nameEl.innerHTML  = '';
     if (countEl) countEl.textContent = '';
     if (handEl)  handEl.innerHTML    = '';
-    if (seatEl)  seatEl.classList.remove('active-turn');
+    if (seatEl) {
+      seatEl.classList.remove('active-turn');
+      seatEl.classList.remove('disconnected');
+    }
     return;
   }
 
   if (nameEl) {
-    nameEl.textContent = player.player_id;
+    const isConnected = state.playerStatus[player.player_id] !== false;
+    nameEl.innerHTML = `${player.player_id} ${!isConnected ? '<span title="Disconnected">🔌</span>' : ''}`;
   }
 
   const cardCount = player.hand_size ?? 0;
@@ -108,12 +112,18 @@ function renderOpponentSeat(player, nameEl, countEl, handEl, seatEl, currentTurn
     }
   }
 
-  // Active turn highlight
+  // Active turn & connection status highlight
   if (seatEl) {
     if (currentTurnId === player.player_id) {
       seatEl.classList.add('active-turn');
     } else {
       seatEl.classList.remove('active-turn');
+    }
+    
+    if (state.playerStatus[player.player_id] === false) {
+      seatEl.classList.add('disconnected');
+    } else {
+      seatEl.classList.remove('disconnected');
     }
   }
 }
@@ -261,17 +271,17 @@ function renderGameState(state, ws) {
   renderOpponentSeat(
     seatMap.top,
     seatTopName, seatTopCount, seatTopHand, seatTop,
-    state.currentTurnPlayerId
+    state.currentTurnPlayerId, state
   );
   renderOpponentSeat(
     seatMap.left,
     seatLeftName, seatLeftCount, seatLeftHand, seatLeft,
-    state.currentTurnPlayerId
+    state.currentTurnPlayerId, state
   );
   renderOpponentSeat(
     seatMap.right,
     seatRightName, seatRightCount, seatRightHand, seatRight,
-    state.currentTurnPlayerId
+    state.currentTurnPlayerId, state
   );
 
   // 2. My hand

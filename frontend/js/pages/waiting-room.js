@@ -45,8 +45,35 @@ function renderSeats(state) {
 
   const players = state.roomPlayers;
   const assignments = state.teamAssignments || {};
+  const teamNames = state.teamNames || { team_a: "", team_b: "" };
+  const teamNamesFinalized = state.teamNamesFinalized || { team_a: false, team_b: false };
   const maxPlayers = state.maxPlayers || 4;
   const maxPerTeam = Math.floor(maxPlayers / 2);
+
+  document.getElementById('team-a-display-name').innerHTML = teamNames.team_a + (teamNamesFinalized.team_a ? ' <span title="Finalized" style="font-size: 0.8em;">✅</span>' : '');
+  document.getElementById('team-b-display-name').innerHTML = teamNames.team_b + (teamNamesFinalized.team_b ? ' <span title="Finalized" style="font-size: 0.8em;">✅</span>' : '');
+
+  const myTeam = assignments[state.playerId];
+  
+  const editA = document.getElementById('team-a-name-edit');
+  if (myTeam === 'team_a') {
+    editA.style.display = 'block';
+    if (!document.activeElement || document.activeElement.id !== 'team-a-name-input') {
+      document.getElementById('team-a-name-input').value = teamNames.team_a;
+    }
+  } else {
+    editA.style.display = 'none';
+  }
+
+  const editB = document.getElementById('team-b-name-edit');
+  if (myTeam === 'team_b') {
+    editB.style.display = 'block';
+    if (!document.activeElement || document.activeElement.id !== 'team-b-name-input') {
+      document.getElementById('team-b-name-input').value = teamNames.team_b;
+    }
+  } else {
+    editB.style.display = 'none';
+  }
 
   const teamA = players.filter(p => assignments[p] === 'team_a');
   const teamB = players.filter(p => assignments[p] === 'team_b');
@@ -61,11 +88,12 @@ function renderSeats(state) {
       if (playerId) {
         const isHost = playerId === state.hostId;
         const isMe = playerId === state.playerId;
+        const isConnected = state.playerStatus[playerId] !== false;
         html += `
-          <div class="team-seat occupied ${isMe ? 'is-me' : ''}">
+          <div class="team-seat occupied ${isMe ? 'is-me' : ''} ${!isConnected ? 'disconnected' : ''}">
             <div class="seat-avatar">${playerId.charAt(0).toUpperCase()}</div>
             <div class="seat-name">
-              ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''}
+              ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''} ${!isConnected ? '<span class="offline-badge" title="Disconnected">🔌</span>' : ''}
             </div>
           </div>
         `;
@@ -93,7 +121,8 @@ function renderSeats(state) {
         btn.classList.remove("current-team");
       } else {
         btn.disabled = false;
-        btn.textContent = `Join ${teamId === 'team-a' ? 'Team A' : 'Team B'}`;
+        const tKey = teamId === 'team-a' ? 'team_a' : 'team_b';
+        btn.textContent = `Join ${teamNames[tKey] || ''}`;
         btn.classList.remove("current-team");
       }
     }
@@ -110,14 +139,26 @@ function renderSeats(state) {
   // Enable/disable start button
   if (startBtn) {
     const isHost = state.playerId === state.hostId;
+    const namesFinalized = teamNamesFinalized.team_a && teamNamesFinalized.team_b;
+    
     if (!isHost) {
       startBtn.disabled = true;
       startBtn.title = "Only the host can start the game";
       startBtn.textContent = "Waiting for Host...";
     } else {
-      startBtn.disabled = players.length !== maxPlayers;
-      startBtn.title = "";
-      startBtn.textContent = "Start Game";
+      if (players.length !== maxPlayers) {
+        startBtn.disabled = true;
+        startBtn.title = "Waiting for more players";
+        startBtn.textContent = "Waiting for Players...";
+      } else if (!namesFinalized) {
+        startBtn.disabled = true;
+        startBtn.title = "Both teams must finalize names before starting.";
+        startBtn.textContent = "Waiting for Team Names...";
+      } else {
+        startBtn.disabled = false;
+        startBtn.title = "";
+        startBtn.textContent = "Start Game";
+      }
     }
   }
 }
@@ -171,6 +212,25 @@ export function init(state, ws, router) {
         ws.send('SWITCH_TEAM', state.roomId, { target_team: targetTeam });
       }
     });
+  });
+
+  // Team Naming
+  document.getElementById('save-team-a-name-btn')?.addEventListener('click', () => {
+    const val = document.getElementById('team-a-name-input').value.trim();
+    if (val) {
+      ws.send('TEAM_SET_NAME', state.roomId, { team: 'team_a', team_name: val });
+    } else {
+      showToast('Team name cannot be empty', 'error');
+    }
+  });
+
+  document.getElementById('save-team-b-name-btn')?.addEventListener('click', () => {
+    const val = document.getElementById('team-b-name-input').value.trim();
+    if (val) {
+      ws.send('TEAM_SET_NAME', state.roomId, { team: 'team_b', team_name: val });
+    } else {
+      showToast('Team name cannot be empty', 'error');
+    }
   });
 }
 

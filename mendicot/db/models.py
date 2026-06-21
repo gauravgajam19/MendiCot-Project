@@ -17,6 +17,8 @@ class GameRoom(Base):
     room_code = Column(String, unique=True, index=True, nullable=False)
     host_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     status = Column(String, default="waiting") # waiting, playing, finished
+    team_a_name = Column(String, default="Team A")
+    team_b_name = Column(String, default="Team B")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 class MatchHistory(Base):

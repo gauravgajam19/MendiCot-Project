@@ -64,6 +64,22 @@ async def update_game_room_status(session: AsyncSession, room_code: str, status:
         await session.rollback()
         raise
 
+async def update_team_names(session: AsyncSession, room_code: str, team_a_name: str, team_b_name: str) -> Optional[GameRoom]:
+    """Updates the team names for a game room."""
+    validate_db_input(room_code, "room_code")
+    try:
+        result = await session.execute(select(GameRoom).where(GameRoom.room_code == room_code))
+        room = result.scalars().first()
+        if room:
+            room.team_a_name = team_a_name
+            room.team_b_name = team_b_name
+            await session.commit()
+            await session.refresh(room)
+        return room
+    except Exception:
+        await session.rollback()
+        raise
+
 async def record_match_history(session: AsyncSession, room_id: int, winner_team: int, team_1_score: int, team_2_score: int) -> MatchHistory:
     """Records the outcome of a match."""
     if winner_team not in {1, 2}:

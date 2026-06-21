@@ -54,6 +54,17 @@ def test_websocket_4_players_start_game():
             assert snap["action"] == "ROOM_SNAPSHOT"
             assert snap["data"]["players"] == ["p1", "p2", "p3", "p4"]
 
+        # Finalize team names
+        ws1.send_json({"action": "TEAM_SET_NAME", "data": {"team_id": "team_a", "name": "Team A"}})
+        for ws in [ws1, ws2, ws3, ws4]:
+            snap = ws.receive_json() # consumes TEAM_NAME_UPDATED
+            snap2 = ws.receive_json() # consumes ROOM_SNAPSHOT
+            
+        ws2.send_json({"action": "TEAM_SET_NAME", "data": {"team_id": "team_b", "name": "Team B"}})
+        for ws in [ws1, ws2, ws3, ws4]:
+            snap = ws.receive_json()
+            snap2 = ws.receive_json()
+
         # p1 starts game
         ws1.send_json({"action": "START_GAME", "room_id": "room2"})
 

@@ -82,10 +82,18 @@ ws.on('ROOM_SNAPSHOT', (data) => {
 
   state.updateFromSnapshot(data);
 
-  // Auto-navigate on status transitions
+  // Auto-navigate on status transitions or initial reconnect load
   if (data.status === 'playing' && prevStatus !== 'playing') {
     router.navigate('game');
-    showToast('Game started!', 'success', 3000);
+    if (prevStatus !== null) {
+      showToast('Game started!', 'success', 3000);
+    } else {
+      console.log('[RECONNECT SUCCESS] Restored active game UI.');
+      showToast('Reconnected to game!', 'success', 3000);
+    }
+  } else if (data.status === 'waiting' && prevStatus === null) {
+    console.log('[RECONNECT SUCCESS] Restored waiting lobby UI.');
+    router.navigate('waiting');
   }
 
   // Show join / leave toasts by diffing previous vs new player lists
@@ -107,18 +115,31 @@ ws.on('ERROR', (data) => {
   // If the server rejects our room membership, clear ghost state and force navigation
   if (message.includes('Not in a room') || 
       message.includes('Room no longer exists') || 
-      message.includes('You are not a member')) {
-    state.clearRoom();
+      message.includes('You are not a member') ||
+      message.includes('room_id is required for RECONNECT')) {
+    console.warn('[RECONNECT FAILED] Server rejected session. Clearing local state.');
+    ws.disconnect(); // Stop reconnect loops
+    state.reset();   // Wipes in-memory and sessionStorage
     router.navigate('home');
   }
+});
+
+ws.on('TEAM_NAME_UPDATED', (data) => {
+  showToast('Team names updated!', 'success', 3000);
 });
 
 ws.onStatusChange((status) => {
   state.setConnectionStatus(status);
 
   // On reconnect, rejoin the room if we were in one
-  if (status === 'CONNECTED' && state.roomId) {
-    ws.send('RECONNECT', state.roomId);
+  if (status === 'CONNECTED') {
+    const savedRoomId = sessionStorage.getItem('roomId') || state.roomId;
+    if (savedRoomId) {
+      console.log('[RECONNECT ATTEMPT] Delaying 500ms before RECONNECT payload to prevent race conditions.');
+      setTimeout(() => {
+        ws.send('RECONNECT', savedRoomId);
+      }, 500);
+    }
   }
 });
 
@@ -200,6 +221,11 @@ router.onNavigate((pageName) => {
     state.reset();
   }
 });
+
+// Restore session from sessionStorage on browser refresh
+if (state.restoreSession()) {
+  ws.connect(state.playerId);
+}
 
 router.start();
 

@@ -862,6 +862,16 @@ p {
   opacity: 0.5;
 }
 
+.team-seat.disconnected {
+  opacity: 0.5;
+  filter: grayscale(100%);
+}
+
+.offline-badge {
+  font-size: 0.85em;
+  margin-left: 4px;
+}
+
 .team-seat.is-me {
   box-shadow: inset 0 0 0 1px var(--color-gold);
   border-color: var(--color-gold);
@@ -1060,6 +1070,11 @@ p {
 .seat.active-turn .seat-info {
   border-color: var(--color-accent);
   box-shadow: var(--shadow-glow-green);
+}
+
+.seat.disconnected .seat-info {
+  opacity: 0.6;
+  filter: grayscale(100%);
 }
 
 

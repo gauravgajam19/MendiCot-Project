@@ -170,21 +170,29 @@
         </div>
         <div class="waiting-teams">
           <div class="team-column" id="team-a-col">
-            <h3 class="team-title">Team A</h3>
+            <h3 class="team-title" id="team-a-display-name"></h3>
+            <div class="team-name-edit" id="team-a-name-edit" style="display:none; margin-bottom: 10px;">
+              <input type="text" id="team-a-name-input" class="input-field" placeholder="Enter Team Name" maxlength="20" />
+              <button id="save-team-a-name-btn" class="btn btn-secondary btn-sm" style="margin-top: 5px;">Save Name</button>
+            </div>
             <div class="team-slots" id="team-a-slots">
               <!-- Dynamically populated -->
             </div>
-            <button id="join-team-a-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_a">Join Team A</button>
+            <button id="join-team-a-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_a"></button>
           </div>
           
           <div class="vs-divider">VS</div>
 
           <div class="team-column" id="team-b-col">
-            <h3 class="team-title">Team B</h3>
+            <h3 class="team-title" id="team-b-display-name"></h3>
+            <div class="team-name-edit" id="team-b-name-edit" style="display:none; margin-bottom: 10px;">
+              <input type="text" id="team-b-name-input" class="input-field" placeholder="Enter Team Name" maxlength="20" />
+              <button id="save-team-b-name-btn" class="btn btn-secondary btn-sm" style="margin-top: 5px;">Save Name</button>
+            </div>
             <div class="team-slots" id="team-b-slots">
               <!-- Dynamically populated -->
             </div>
-            <button id="join-team-b-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_b">Join Team B</button>
+            <button id="join-team-b-btn" class="btn btn-secondary btn-sm join-team-btn" data-team="team_b"></button>
           </div>
         </div>
         <div class="waiting-actions">

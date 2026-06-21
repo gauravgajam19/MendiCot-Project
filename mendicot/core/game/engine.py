@@ -15,7 +15,7 @@ class GameEngine:
     Backend-authoritative gameplay engine for MendiCot.
     Handles turn management, move validation, trick evaluation, and scoring.
     """
-    def __init__(self, players: List[Player]):
+    def __init__(self, players: List[Player], team_names: Optional[Dict[str, str]] = None):
         if len(players) not in (4, 6, 8):
             raise ValueError("MendiCot requires 4, 6, or 8 players.")
         if not all(isinstance(p, Player) for p in players):
@@ -25,7 +25,7 @@ class GameEngine:
             raise ValueError("Player IDs must be unique.")
             
         self.players = players
-        self.teams = TeamAssigner.assign_teams(self.players)
+        self.teams = TeamAssigner.assign_teams(self.players, team_names)
         self.state = GameState.WAITING
         self.deck = Deck()
         

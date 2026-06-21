@@ -69,6 +69,9 @@ def serialize_room_snapshot(room, current_player_id: str) -> Dict[str, Any]:
         "max_players": room.game_mode,
         "host_id": getattr(room, "host_id", None),
         "team_assignments": getattr(room, "team_assignments", {}),
+        "team_names": getattr(room, "team_names", {"team_a": "Team A", "team_b": "Team B"}),
+        "team_names_finalized": getattr(room, "team_names_finalized", {"team_a": False, "team_b": False}),
+        "player_status": {p: (p in room.connections) for p in room.player_order},
         "status": "playing" if room.engine else "waiting",
     }
     if room.engine:
