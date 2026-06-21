@@ -1,3 +1,4 @@
+import logging
 from typing import Any, Dict
 from mendicot.core.game.engine import GameEngine
 from mendicot.core.models.player import Player
@@ -27,7 +28,8 @@ def serialize_team(team: Team) -> Dict[str, Any]:
         "name": team.name,
         "players": [p.player_id for p in team.players],
         "tricks_won": team.tricks_won,
-        "mendicots_won": team.mendicots_won
+        "mendicots_won": team.mendicots_won,
+        "collected_mendi_cards": [serialize_card(c) for c in team.collected_mendi_cards]
     }
 
 def serialize_trick(trick: Trick) -> Dict[str, Any]:
@@ -61,6 +63,7 @@ def serialize_room_snapshot(room, current_player_id: str) -> Dict[str, Any]:
     This is the ONLY state the frontend receives.  It contains everything
     needed to render the full UI: room metadata, player list, and game state.
     """
+    logging.info("[LIVE MENDI TRACKER BROADCAST] Serializing room snapshot with mendi tracker data")
     snapshot = {
         "room_id": room.room_id,
         "game_mode": room.game_mode,

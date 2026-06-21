@@ -81,3 +81,9 @@ class Trick:
         Returns the number of Mendis (10s) played in this trick.
         """
         return sum(1 for _, card in self.cards_played if card.rank.value == 10)
+
+    def get_mendi_cards(self) -> List[Card]:
+        """
+        Returns the actual Mendi cards (10s) played in this trick.
+        """
+        return [card for _, card in self.cards_played if card.rank.value == 10]

@@ -19,6 +19,7 @@ class Team:
         self.score: int = 0
         self.tricks_won: int = 0
         self.mendicots_won: int = 0 # Fives or tens captured depending on rules
+        self.collected_mendi_cards: List['Card'] = [] # specific mendi cards captured
 
     def add_player(self, player: Player) -> None:
         """

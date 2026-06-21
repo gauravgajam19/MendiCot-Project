@@ -2,6 +2,7 @@
 Gameplay Engine for MendiCot.
 """
 from typing import List, Optional, Dict
+import logging
 from mendicot.core.models.player import Player
 from mendicot.core.models.card import Card, Suit
 from mendicot.core.models.deck import Deck
@@ -122,6 +123,12 @@ class GameEngine:
             raise ValueError("Trick winner is not assigned to any team.")
         winner_team.tricks_won += 1
         winner_team.mendicots_won += mendis_in_trick
+
+        mendi_cards = self.current_trick.get_mendi_cards()
+        for card in mendi_cards:
+            logging.info(f"[MENDI SUIT DETECTED] {card.suit.name}")
+            winner_team.collected_mendi_cards.append(card)
+            logging.info(f"[MENDI SUIT ASSIGNED TO TEAM] {card.suit.name} to {winner_team.name}")
 
         self.tricks_history.append(self.current_trick)
         

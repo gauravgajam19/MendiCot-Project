@@ -247,10 +247,20 @@ function renderGameOver(state) {
       const isMyTeam = team.team_id === myTeamId;
       if (isMyTeam) row.classList.add('my-team');
 
+      const mendiSuitsHtml = (team.collected_mendi_cards || []).map(card => {
+        const suit = card.suit ? card.suit.toUpperCase() : '';
+        const symbol = SUIT_SYMBOLS[suit] || suit;
+        const color = SUIT_COLORS[suit] || 'inherit';
+        return `<span style="color: var(--${color}, ${color}); margin-left: 4px;">${card.display || symbol + '10'}</span>`;
+      }).join('');
+
       row.innerHTML = `
         <span class="team-name">${team.name || team.team_id}</span>
         <span class="team-tricks">Tricks: ${team.tricks_won ?? 0}</span>
-        <span class="team-mendicots">Mendicots: ${team.mendicots_won ?? 0}</span>
+        <span class="team-mendicots">
+          Mendicots: ${team.mendicots_won ?? 0}
+          ${mendiSuitsHtml ? `<span class="mendi-tracker" style="margin-left: 8px; font-size: 0.9em;">${mendiSuitsHtml}</span>` : ''}
+        </span>
       `;
       gameOverScores.appendChild(row);
     }
