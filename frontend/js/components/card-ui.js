@@ -5,10 +5,15 @@
  * that returns a fully-structured DOM element for a playing card.
  */
 
+import { getSuitSymbol } from './suit-renderer.js';
+
 /* -------------------------------------------------------------------- */
 /*  Constants                                                           */
 /* -------------------------------------------------------------------- */
 
+/**
+ * @deprecated Use getSuitSymbol from suit-renderer.js instead.
+ */
 export const SUIT_SYMBOLS = Object.freeze({
   CLUBS:    '♣',
   DIAMONDS: '♦',
@@ -16,6 +21,9 @@ export const SUIT_SYMBOLS = Object.freeze({
   SPADES:   '♠',
 });
 
+/**
+ * @deprecated Suit colors are now theme-aware and mapped to CSS classes directly.
+ */
 export const SUIT_COLORS = Object.freeze({
   CLUBS:    'clubs',
   DIAMONDS: 'diamonds',
@@ -65,9 +73,9 @@ export function createCard(cardData, options = {}) {
 
   const suit = cardData?.suit ?? '';
   const rank = cardData?.rank ?? '';
-  const suitSymbol  = SUIT_SYMBOLS[suit] ?? '';
+  const suitSymbol  = getSuitSymbol(suit);
   const rankDisplay = RANK_DISPLAY[rank] ?? rank;
-  const suitClass   = SUIT_COLORS[suit]  ?? (suit ? suit.toLowerCase() : 'unknown');
+  const suitClass   = suit ? suit.toLowerCase() : 'unknown';
 
   // Root container
   const container = document.createElement('div');

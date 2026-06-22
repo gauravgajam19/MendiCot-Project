@@ -8,9 +8,7 @@
  *   initScoreboard('scoreboard');
  *   updateScoreboard(teamsArray, 'team_a');
  */
-
-import { SUIT_SYMBOLS, SUIT_COLORS } from './card-ui.js';
-
+import { getSuitSymbol } from './suit-renderer.js';
 /** @type {HTMLElement|null} */
 let container = null;
 
@@ -54,11 +52,12 @@ export function updateScoreboard(teams, myTeamId) {
     teamEl.className = `scoreboard-team${isMyTeam ? ' my-team' : ''}`;
 
     const mendiSuitsHtml = (team.collected_mendi_cards || []).map(card => {
-        const suit = card.suit ? card.suit.toUpperCase() : '';
-        const symbol = SUIT_SYMBOLS[suit] || suit;
-        const color = SUIT_COLORS[suit] || 'inherit';
-        return `<span style="color: var(--${color}, ${color}); margin-left: 4px;">${card.display || symbol + '10'}</span>`;
+        const suit = card.suit ? card.suit.toLowerCase() : '';
+        const symbol = getSuitSymbol(card.suit);
+        return `<span class="mendi-tracker-icon suit-${suit}">${symbol}</span>`;
     }).join('');
+
+    const mendiCount = team.mendicots_won ?? 0;
 
     teamEl.innerHTML = `
       <span class="team-name">${escapeHtml(team.name)}</span>
@@ -66,12 +65,12 @@ export function updateScoreboard(teams, myTeamId) {
         <span class="score-label">Tricks</span>
         <span class="score-value">${team.tricks_won ?? 0}</span>
       </div>
-      <div class="score-row">
-        <span class="score-label">Mendis</span>
-        <span class="score-value gold">
-          ${team.mendicots_won ?? 0}
-          ${mendiSuitsHtml ? `<span class="mendi-tracker" style="margin-left: 8px; font-size: 0.9em;">${mendiSuitsHtml}</span>` : ''}
-        </span>
+      <div class="mendi-premium-tracker">
+        <div class="mendi-tracker-divider"></div>
+        <div class="mendi-tracker-title">MENDIS COLLECTED</div>
+        <div class="mendi-tracker-count">[ ${mendiCount} ]</div>
+        ${mendiSuitsHtml ? `<div class="mendi-tracker-suits">${mendiSuitsHtml}</div>` : ''}
+        <div class="mendi-tracker-divider"></div>
       </div>`;
 
     container.appendChild(teamEl);

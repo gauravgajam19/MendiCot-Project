@@ -11,7 +11,8 @@
  * DOM elements: see inline references below.
  */
 
-import { createCard, SUIT_SYMBOLS, RANK_DISPLAY, SUIT_COLORS } from '../components/card-ui.js';
+import { createCard } from '../components/card-ui.js';
+import { getSuitSymbol } from '../components/suit-renderer.js';
 import { updateScoreboard } from '../components/scoreboard.js';
 import { startTimer, resetTimer } from '../components/timer.js';
 import { updateTurnIndicator } from '../components/turn-indicator.js';
@@ -182,7 +183,7 @@ function renderTrickArea(state, seatMap) {
 
     // The card itself
     const cardEl = createCard(
-      { suit: play.card.suit, rank: play.card.rank, display: play.card.display },
+      { suit: play.card.suit, rank: play.card.rank },
       { size: 'small' }
     );
     wrapper.appendChild(cardEl);
@@ -200,10 +201,12 @@ function renderTrumpBadge(state) {
   const suit = state.trumpSuit;
   if (suit) {
     trumpBadge.classList.remove('hidden');
-    const symbol = SUIT_SYMBOLS[suit] || suit;
-    const color  = SUIT_COLORS[suit]  || 'inherit';
+    const symbol = getSuitSymbol(suit);
     trumpSuitEl.textContent = symbol;
-    trumpSuitEl.style.color = color;
+    
+    // Clear old suit classes
+    trumpSuitEl.className = 'trump-suit';
+    trumpSuitEl.classList.add(`suit-${suit.toLowerCase()}`);
   } else {
     trumpBadge.classList.add('hidden');
   }
@@ -248,11 +251,10 @@ function renderGameOver(state) {
       if (isMyTeam) row.classList.add('my-team');
 
       const mendiSuitsHtml = (team.collected_mendi_cards || []).map(card => {
-        const suit = card.suit ? card.suit.toUpperCase() : '';
-        const symbol = SUIT_SYMBOLS[suit] || suit;
-        const color = SUIT_COLORS[suit] || 'inherit';
-        return `<span style="color: var(--${color}, ${color}); margin-left: 4px;">${card.display || symbol + '10'}</span>`;
-      }).join('');
+        const suit = card.suit ? card.suit.toLowerCase() : '';
+        const symbol = getSuitSymbol(card.suit);
+        return `<span class="mendi-tracker-icon suit-${suit}">${symbol}</span>`;
+      }).join(' ');
 
       row.innerHTML = `
         <span class="team-name">${team.name || team.team_id}</span>

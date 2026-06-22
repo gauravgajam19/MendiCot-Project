@@ -1,46 +1,128 @@
-/* ==========================================================================
-   MendiCot — Complete Design System
-   Premium dark casino aesthetic with glassmorphism
-   ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   1. CSS Custom Properties (Design Tokens)
-   -------------------------------------------------------------------------- */
-:root {
-  /* Backgrounds */
-  --color-bg: #0a0e17;
-  --color-bg-card: #131a2b;
-  --color-bg-glass: rgba(19, 26, 43, 0.7);
-  --color-surface: #1a2332;
-  --color-surface-hover: #243044;
-
-  /* Borders */
-  --color-border: rgba(255, 255, 255, 0.06);
-  --color-border-hover: rgba(255, 255, 255, 0.12);
-
-  /* Text */
-  --color-text: #e8edf5;
-  --color-text-dim: #7a8ba7;
-  --color-text-muted: #4a5568;
-
-  /* Accent */
-  --color-accent: #10b981;
-  --color-accent-hover: #34d399;
-  --color-accent-glow: rgba(16, 185, 129, 0.3);
-
-  /* Gold */
+:root, [data-theme="default-theme"] {
+  --bg-main: #061326;
+  --bg-panel: #0B1E35;
+  --bg-card: #102845;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A9B4C7;
+  --text-muted: #64748B;
+  --button-primary: #00E0A4;
+  --button-secondary: #00FFD0;
+  --border-primary: rgba(255, 255, 255, 0.06);
+  --border-hover: rgba(255, 255, 255, 0.12);
+  --card-front: #102845;
+  --card-back: #0F172A;
+  --suit-red: #ef4444;
+  --suit-black: #0f172a;
+  --suit-white: #e8edf5;
+  --suit-hearts: #ef4444;
+  --suit-diamonds: #ef4444;
+  --suit-spades: #ffffff;
+  --suit-clubs: #ffffff;
   --color-gold: #f59e0b;
-  --color-gold-glow: rgba(245, 158, 11, 0.3);
-
-  /* Status */
-  --color-red: #ef4444;
-  --color-red-suit: #ef4444;
-  --color-black-suit: #0f172a;
-  --color-white-suit: #e8edf5;
   --color-error: #f87171;
-  --color-success: #34d399;
-  --color-warning: #fbbf24;
+  --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.2);
+  --glow-team-left: #00E0A4;
+  --glow-team-right: #A855F7;
+  
+  --color-bg: var(--bg-main, #061326);
+  --color-bg-card: var(--bg-card, #102845);
+  --color-surface: var(--bg-panel, #0B1E35);
+  --color-surface-hover: var(--bg-card, #102845);
+  --color-text: var(--text-primary, #FFFFFF);
+  --color-text-dim: var(--text-secondary, #A9B4C7);
+  --color-text-muted: var(--text-muted, #64748B);
+  --color-accent: var(--button-primary, #00E0A4);
+  --color-accent-hover: var(--button-secondary, #00FFD0);
+  --color-border: var(--border-primary, rgba(255, 255, 255, 0.06));
+  --color-border-hover: var(--border-hover, rgba(255, 255, 255, 0.12));
+  --color-red-suit: var(--suit-red, #ef4444);
+  --color-black-suit: var(--suit-black, #0f172a);
+  --color-white-suit: var(--suit-white, #e8edf5);
+}
 
+[data-theme="cyber-neon"] {
+  --bg-main: #020617;
+  --bg-panel: #0F172A;
+  --bg-card: #111827;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D1D5DB;
+  --text-muted: #94A3B8;
+  --button-primary: #00F5FF;
+  --button-secondary: #FF0080;
+  --border-primary: rgba(0, 245, 255, 0.15);
+  --border-hover: rgba(0, 245, 255, 0.4);
+  --card-front: #111827;
+  --card-back: #0B0F19;
+  --suit-red: #FF0080;
+  --suit-black: #0F172A;
+  --suit-white: #FFFFFF;
+  --suit-hearts: #ff0080;
+  --suit-diamonds: #00f5ff;
+  --suit-spades: #ffffff;
+  --suit-clubs: #00ffcc;
+  --color-gold: #00F5FF;
+  --color-error: #FF0055;
+  --shadow-glow: 0 0 20px rgba(0, 245, 255, 0.3);
+  --glow-team-left: #00F5FF;
+  --glow-team-right: #FF0080;
+}
+
+[data-theme="royal-gold"] {
+  --bg-main: #140C02;
+  --bg-panel: #241505;
+  --bg-card: #2F1B07;
+  --text-primary: #FFF8DC;
+  --text-secondary: #E6D3A3;
+  --text-muted: #BFA76A;
+  --button-primary: #FFD700;
+  --button-secondary: #FFB800;
+  --border-primary: rgba(255, 215, 0, 0.15);
+  --border-hover: rgba(255, 215, 0, 0.3);
+  --card-front: #2F1B07;
+  --card-back: #1A0E03;
+  --suit-red: #FF4500;
+  --suit-black: #3E2723;
+  --suit-white: #FFF8DC;
+  --suit-hearts: #ffb347;
+  --suit-diamonds: #ffd700;
+  --suit-spades: #fff4d6;
+  --suit-clubs: #ffe9a8;
+  --color-gold: #FFD700;
+  --color-error: #FF3333;
+  --shadow-glow: 0 0 20px rgba(255, 215, 0, 0.2);
+  --glow-team-left: #FFD700;
+  --glow-team-right: #FF8C00;
+}
+
+[data-theme="purple-arena"] {
+  --bg-main: #140021;
+  --bg-panel: #220036;
+  --bg-card: #32004D;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E9D5FF;
+  --text-muted: #A78BFA;
+  --button-primary: #BB00FF;
+  --button-secondary: #EC4899;
+  --border-primary: rgba(187, 0, 255, 0.2);
+  --border-hover: rgba(187, 0, 255, 0.4);
+  --card-front: #32004D;
+  --card-back: #1B002B;
+  --suit-red: #EC4899;
+  --suit-black: #140021;
+  --suit-white: #FFFFFF;
+  --suit-hearts: #ff4fd8;
+  --suit-diamonds: #bb00ff;
+  --suit-spades: #f8f0ff;
+  --suit-clubs: #dca6ff;
+  --color-gold: #F472B6;
+  --color-error: #EF4444;
+  --shadow-glow: 0 0 20px rgba(187, 0, 255, 0.3);
+  --glow-team-left: #7C3AED;
+  --glow-team-right: #EC4899;
+}
+
+:root {
   /* Typography */
   --font-body: 'Inter', system-ui, sans-serif;
   --font-heading: 'Outfit', 'Inter', sans-serif;
@@ -54,12 +136,12 @@
 
   /* Shadows */
   --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.3);
-  --shadow-glow-green: 0 0 20px rgba(16, 185, 129, 0.2);
-  --shadow-glow-gold: 0 0 20px rgba(245, 158, 11, 0.2);
+  --shadow-glow-green: var(--shadow-glow, 0 0 20px rgba(16, 185, 129, 0.2));
+  --shadow-glow-gold: var(--shadow-glow, 0 0 20px rgba(245, 158, 11, 0.2));
 
   /* Glass */
-  --glass-bg: rgba(19, 26, 43, 0.7);
-  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-bg: var(--color-surface, rgba(19, 26, 43, 0.7));
+  --glass-border: var(--color-border, rgba(255, 255, 255, 0.08));
   --glass-blur: blur(12px);
 
   /* Transitions */
@@ -73,6 +155,66 @@
   --z-toast: 200;
   --z-modal: 300;
 }
+
+:root, body, .glass-panel, .btn, .scoreboard-team, .page, .theme-card, .nav-bar {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.playing-card, .card-stack, .dealing-animation, .flip-animation, .card-container, .card-inner, .card-front, .card-back {
+  transition: transform var(--transition-normal), opacity var(--transition-normal);
+}
+
+.suit-hearts { color: var(--suit-hearts); }
+.suit-diamonds { color: var(--suit-diamonds); }
+.suit-spades { color: var(--suit-spades); }
+.suit-clubs { color: var(--suit-clubs); }
+.suit-color-inherit { color: inherit; }
+
+.theme-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.theme-card {
+  background: var(--color-bg-card, #102845);
+  border: 2px solid var(--color-border, rgba(255,255,255,0.06));
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.theme-card:hover {
+  border-color: var(--color-border-hover, rgba(255,255,255,0.12));
+  transform: translateY(-2px);
+}
+
+.theme-card.active {
+  border-color: var(--color-accent, #00E0A4);
+  box-shadow: var(--shadow-glow-green);
+}
+
+.theme-preview {
+  height: 80px;
+  width: 100%;
+}
+
+.theme-content {
+  padding: 12px;
+}
+
+.theme-title {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.theme-desc {
+  font-size: 0.8rem;
+  color: var(--color-text-dim, #A9B4C7);
+}
+
 
 
 /* --------------------------------------------------------------------------
@@ -99,7 +241,18 @@ body {
   color: var(--color-text);
   line-height: 1.6;
   min-height: 100vh;
+}
+
+body.in-game {
+  overflow: hidden;
+}
+
+#page-game {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
   overflow-x: hidden;
+  overflow-y: hidden;
 }
 
 img,
@@ -232,14 +385,14 @@ p {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
   color: #fff;
   border-color: rgba(16, 185, 129, 0.3);
   box-shadow: 0 4px 16px rgba(16, 185, 129, 0.2);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(135deg, #34d399, #10b981);
+  background: linear-gradient(135deg, var(--accent-secondary), var(--accent-primary));
   box-shadow: 0 6px 24px rgba(16, 185, 129, 0.35);
   transform: translateY(-1px);
 }
@@ -915,7 +1068,7 @@ p {
 }
 
 .team-seat.occupied .seat-avatar {
-  background: linear-gradient(135deg, #10b981, #059669);
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
   border-color: var(--color-accent);
   color: #fff;
 }
@@ -954,10 +1107,12 @@ p {
    -------------------------------------------------------------------------- */
 .game-layout {
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: hidden;
   background: radial-gradient(ellipse at center, #0f1a2e 0%, var(--color-bg) 70%);
 }
 
@@ -967,7 +1122,8 @@ p {
   align-items: center;
   padding: 12px 20px;
   gap: 16px;
-  flex-shrink: 0;
+  flex: 0 0 14vh;
+  max-height: 14vh;
   border-bottom: 1px solid var(--color-border);
   background: rgba(10, 14, 23, 0.6);
   backdrop-filter: blur(8px);
@@ -989,16 +1145,15 @@ p {
   justify-self: end;
 }
 
-/* Game table grid: 3 columns × 3 rows */
+/* Game table grid: 3 columns × 2 rows */
 .game-table {
   flex: 1;
   display: grid;
   grid-template-columns: 180px 1fr 180px;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     ".       top     ."
-    "left    center  right"
-    "bottom  bottom  bottom";
+    "left    center  right";
   gap: 0;
   padding: 8px;
   min-height: 0;
@@ -1031,8 +1186,11 @@ p {
 }
 
 .seat-bottom {
-  grid-area: bottom;
+  flex: 0 0 clamp(110px, 28vh, 240px);
   padding-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
 .seat-info {
@@ -1129,7 +1287,8 @@ p {
    18. Playing Cards
    -------------------------------------------------------------------------- */
 .card-container {
-  width: 80px;
+  height: clamp(70px, 9vh, 130px);
+  width: auto;
   aspect-ratio: 2.5 / 3.5;
   perspective: 600px;
   cursor: default;
@@ -1263,8 +1422,8 @@ p {
    -------------------------------------------------------------------------- */
 .scoreboard {
   display: flex;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: 8px;
+  padding: 4px 8px;
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -1272,16 +1431,37 @@ p {
   border-radius: var(--radius-md);
 }
 
+.team-name-edit {
+  margin-bottom: 10px;
+}
+
+.team-name-edit .btn {
+  margin-top: 5px;
+}
+
+.team-name-finalized {
+  font-size: 0.8em;
+}
+
+.profile-theme-card {
+  margin-top: 24px;
+}
+
+.profile-theme-heading {
+  margin-bottom: 16px;
+  font-family: var(--font-heading);
+}
+
 .scoreboard-team {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 16px;
+  padding: 4px 10px;
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  min-width: 80px;
+  min-width: 60px;
 }
 
 .scoreboard-team.my-team {
@@ -1296,7 +1476,7 @@ p {
 }
 
 .score-label {
-  font-size: 0.7rem;
+  font-size: 0.5rem;
   text-transform: uppercase;
   color: var(--color-text-muted);
   font-weight: 600;
@@ -1306,6 +1486,54 @@ p {
 .score-value {
   font-family: var(--font-heading);
   font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.mendi-premium-tracker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 16px;
+  gap: 8px;
+  width: 100%;
+}
+
+.mendi-tracker-divider {
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-accent, #00E0A4), transparent);
+  opacity: 0.5;
+}
+
+.mendi-tracker-title {
+  font-family: var(--font-heading);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  color: var(--color-text-dim);
+  text-transform: uppercase;
+}
+
+.mendi-tracker-count {
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: var(--color-gold);
+  text-shadow: 0 0 10px var(--color-gold);
+}
+
+.mendi-tracker-suits {
+  display: flex;
+  gap: 8px;
+  font-size: 0.85rem;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+}
+
+.mendi-tracker-icon {
+  text-shadow: 0 0 8px currentColor;
+}
   font-size: 1.2rem;
   color: var(--color-text);
 }
@@ -1317,8 +1545,8 @@ p {
 .trump-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
+  gap: 5px;
+  padding: 5px 12px;
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -1333,7 +1561,7 @@ p {
 }
 
 .trump-label {
-  font-size: 0.75rem;
+  font-size: 0.5rem;
   text-transform: uppercase;
   font-weight: 700;
   color: var(--color-gold);
@@ -1341,7 +1569,7 @@ p {
 }
 
 .trump-suit {
-  font-size: 1.4rem;
+  font-size: 0.9rem;
   line-height: 1;
 }
 
@@ -1739,9 +1967,7 @@ p {
     grid-template-columns: 120px 1fr 120px;
   }
 
-  .card-container {
-    width: 68px;
-  }
+
 
   .hand-area .card-container {
     margin-left: -16px;
@@ -1800,9 +2026,7 @@ p {
     padding: 4px;
   }
 
-  .card-container {
-    width: 56px;
-  }
+
 
   .hand-area .card-container {
     margin-left: -18px;
@@ -1886,9 +2110,7 @@ p {
     grid-template-columns: 60px 1fr 60px;
   }
 
-  .card-container {
-    width: 48px;
-  }
+
 
   .hand-area .card-container {
     margin-left: -20px;
@@ -1898,9 +2120,7 @@ p {
     gap: 6px;
   }
 
-  .trick-cards .card-container {
-    width: 54px;
-  }
+
 
   .btn-lg {
     padding: 14px 28px;
@@ -1950,4 +2170,9 @@ p {
     height: 64px;
     font-size: 1.6rem;
   }
+}
+
+
+* {
+  transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease, color 0.4s ease;
 }

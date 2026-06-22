@@ -11,12 +11,33 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="index.css" />
+  <script>
+    (function() {
+      try {
+        var tabId = sessionStorage.getItem('mendicot_tab_id');
+        if (!tabId) {
+          tabId = crypto.randomUUID();
+          sessionStorage.setItem('mendicot_tab_id', tabId);
+        }
+        var key = 'mendicot_theme_' + tabId;
+        var stored = sessionStorage.getItem(key);
+        if (stored) {
+          var parsed = JSON.parse(stored);
+          if (parsed && parsed.version === 1 && parsed.theme) {
+            document.documentElement.setAttribute('data-theme', parsed.theme);
+            return;
+          }
+        }
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', 'default-theme');
+    })();
+  </script>
+  <link rel="stylesheet" href="index.css?v=2" />
   <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 
-<body style="background:#0a0e17;">
+<body>
   <!-- Connection Status Badge (top-right corner) -->
   <div id="connection-status-badge"></div>
 
@@ -171,9 +192,9 @@
         <div class="waiting-teams">
           <div class="team-column" id="team-a-col">
             <h3 class="team-title" id="team-a-display-name"></h3>
-            <div class="team-name-edit" id="team-a-name-edit" style="display:none; margin-bottom: 10px;">
+            <div class="team-name-edit hidden" id="team-a-name-edit">
               <input type="text" id="team-a-name-input" class="input-field" placeholder="Enter Team Name" maxlength="20" />
-              <button id="save-team-a-name-btn" class="btn btn-secondary btn-sm" style="margin-top: 5px;">Save Name</button>
+              <button id="save-team-a-name-btn" class="btn btn-secondary btn-sm">Save Name</button>
             </div>
             <div class="team-slots" id="team-a-slots">
               <!-- Dynamically populated -->
@@ -185,9 +206,9 @@
 
           <div class="team-column" id="team-b-col">
             <h3 class="team-title" id="team-b-display-name"></h3>
-            <div class="team-name-edit" id="team-b-name-edit" style="display:none; margin-bottom: 10px;">
+            <div class="team-name-edit hidden" id="team-b-name-edit">
               <input type="text" id="team-b-name-input" class="input-field" placeholder="Enter Team Name" maxlength="20" />
-              <button id="save-team-b-name-btn" class="btn btn-secondary btn-sm" style="margin-top: 5px;">Save Name</button>
+              <button id="save-team-b-name-btn" class="btn btn-secondary btn-sm">Save Name</button>
             </div>
             <div class="team-slots" id="team-b-slots">
               <!-- Dynamically populated -->
@@ -249,12 +270,12 @@
             </div>
             <div class="seat-hand" id="seat-right-hand"></div>
           </div>
+        </div>
 
-          <!-- My hand (bottom) -->
-          <div class="seat seat-bottom" id="seat-bottom">
-            <div id="turn-indicator" class="turn-indicator"></div>
-            <div class="hand-area" id="my-hand"></div>
-          </div>
+        <!-- My hand (bottom) -->
+        <div class="seat seat-bottom" id="seat-bottom">
+          <div id="turn-indicator" class="turn-indicator"></div>
+          <div class="hand-area" id="my-hand"></div>
         </div>
 
         <!-- Game Over Overlay -->
@@ -296,11 +317,15 @@
             <button id="profile-leave-btn" class="btn btn-danger btn-block">Leave Room</button>
           </div>
         </div>
+        <div class="profile-card glass-panel profile-theme-card">
+          <h2 class="profile-theme-heading">Game Theme</h2>
+          <div id="theme-selector-container" class="theme-selector-grid"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=2"></script>
 </body>
 
 </html>

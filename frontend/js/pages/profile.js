@@ -11,6 +11,7 @@
  */
 
 import { showToast } from '../components/toast.js';
+import { initThemeSwitcher } from '../components/theme-selector.js';
 
 /** @type {HTMLElement} */
 let avatarEl;
@@ -51,6 +52,8 @@ export function init(state, ws, router) {
  * Called when the profile page becomes active. Populates all fields.
  */
 export function onEnter(state, _ws, _router) {
+  initThemeSwitcher('theme-selector-container');
+
   const name = state.playerName || '';
 
   if (avatarEl) {

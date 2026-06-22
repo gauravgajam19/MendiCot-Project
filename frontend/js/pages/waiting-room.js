@@ -50,29 +50,29 @@ function renderSeats(state) {
   const maxPlayers = state.maxPlayers || 4;
   const maxPerTeam = Math.floor(maxPlayers / 2);
 
-  document.getElementById('team-a-display-name').innerHTML = teamNames.team_a + (teamNamesFinalized.team_a ? ' <span title="Finalized" style="font-size: 0.8em;">✅</span>' : '');
-  document.getElementById('team-b-display-name').innerHTML = teamNames.team_b + (teamNamesFinalized.team_b ? ' <span title="Finalized" style="font-size: 0.8em;">✅</span>' : '');
+  document.getElementById('team-a-display-name').innerHTML = teamNames.team_a + (teamNamesFinalized.team_a ? ' <span title="Finalized" class="team-name-finalized">✅</span>' : '');
+  document.getElementById('team-b-display-name').innerHTML = teamNames.team_b + (teamNamesFinalized.team_b ? ' <span title="Finalized" class="team-name-finalized">✅</span>' : '');
 
   const myTeam = assignments[state.playerId];
   
   const editA = document.getElementById('team-a-name-edit');
   if (myTeam === 'team_a') {
-    editA.style.display = 'block';
+    editA.classList.remove('hidden');
     if (!document.activeElement || document.activeElement.id !== 'team-a-name-input') {
       document.getElementById('team-a-name-input').value = teamNames.team_a;
     }
   } else {
-    editA.style.display = 'none';
+    editA.classList.add('hidden');
   }
 
   const editB = document.getElementById('team-b-name-edit');
   if (myTeam === 'team_b') {
-    editB.style.display = 'block';
+    editB.classList.remove('hidden');
     if (!document.activeElement || document.activeElement.id !== 'team-b-name-input') {
       document.getElementById('team-b-name-input').value = teamNames.team_b;
     }
   } else {
-    editB.style.display = 'none';
+    editB.classList.add('hidden');
   }
 
   const teamA = players.filter(p => assignments[p] === 'team_a');

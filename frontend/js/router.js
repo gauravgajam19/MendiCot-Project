@@ -93,6 +93,9 @@ export class Router {
       nav.classList.toggle('hidden', HIDE_NAV_PAGES.has(pageName));
     }
 
+    // Toggle body class for game layout lockdown
+    document.body.classList.toggle('in-game', pageName === 'game');
+
     // Notify listeners
     for (const fn of this.#listeners) {
       try {

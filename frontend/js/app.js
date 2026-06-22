@@ -25,6 +25,7 @@ import { init as initWaitingRoom, onEnter as enterWaitingRoom, onLeave as leaveW
 import { init as initGame, onEnter as enterGame, onLeave as leaveGame }                from './pages/game.js';
 import { init as initProfile, onEnter as enterProfile, onLeave as leaveProfile }       from './pages/profile.js';
 
+
 /* -------------------------------------------------------------------- */
 /*  Components                                                          */
 /* -------------------------------------------------------------------- */
