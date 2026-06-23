@@ -59,62 +59,212 @@
 
   <!-- App Container -->
   <div id="app">
-    <!-- PAGE: Home -->
+    <!-- PAGE: Home (Landing Page) -->
     <div id="page-home" class="page active">
-      <div class="home-container">
-        <div class="home-hero">
+      <!-- Landing Page Header -->
+      <header class="landing-header">
+        <div class="landing-header-inner">
+          <div class="landing-brand">
+            <img src="assets/logo.png" class="landing-logo" alt="MendiCot" />
+            <span class="landing-brand-text">MendiCot</span>
+          </div>
+          <nav class="landing-nav">
+            <a href="#how-to-play" class="landing-nav-link">How to Play</a>
+            <a href="#features" class="landing-nav-link">Features</a>
+            <button id="landing-play-btn" class="btn btn-primary btn-sm">Play Now</button>
+          </nav>
+        </div>
+      </header>
+
+      <!-- Hero Section -->
+      <section class="landing-hero">
+        <div class="hero-bg">
+          <div class="hero-gradient"></div>
           <div class="floating-cards" aria-hidden="true">
-            <span class="float-card">♠</span>
-            <span class="float-card">♥</span>
-            <span class="float-card">♦</span>
-            <span class="float-card">♣</span>
+            <div class="hero-card hero-card-1">A<span class="suit">♠</span></div>
+            <div class="hero-card hero-card-2">K<span class="suit">♥</span></div>
+            <div class="hero-card hero-card-3">10<span class="suit">♦</span></div>
+            <div class="hero-card hero-card-4">J<span class="suit">♣</span></div>
+            <div class="hero-card hero-card-5">Q<span class="suit">♠</span></div>
+            <div class="hero-card hero-card-6">9<span class="suit">♥</span></div>
           </div>
-          <h1 class="home-title-logo">
-            <img src="assets/logo.png" class="home-logo" alt="MendiCot Logo" />
+        </div>
+        <div class="hero-content">
+          <div class="hero-badge">The Classic Indian Card Game</div>
+          <h1 class="hero-title">
+            <span class="hero-title-line">Play <span class="text-gradient">MendiCot</span></span>
+            <span class="hero-title-line">with Friends</span>
           </h1>
-          <p class="home-subtitle">The classic Indian trick-taking card game</p>
-          <div class="home-actions">
-            <button id="home-play-btn" class="btn btn-primary btn-lg">Play Now</button>
-            <button id="home-rules-btn" class="btn btn-secondary btn-lg">How to Play</button>
+          <p class="hero-subtitle">Team up, collect Mendis, and outplay your opponents in this timeless trick-taking game. Play in real-time from anywhere.</p>
+          <div class="hero-actions">
+            <button id="home-play-btn" class="btn btn-primary btn-xl">
+              <span class="btn-icon-left">🎮</span>
+              Play Now
+            </button>
+            <a href="#how-to-play" class="btn btn-secondary btn-xl">
+              <span class="btn-icon-left">📖</span>
+              Learn the Rules
+            </a>
           </div>
-        </div>
-        <div id="rules-panel" class="rules-panel hidden">
-          <h2>How to Play MendiCot</h2>
-          <div class="rules-grid">
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">👥</div>
-              <h3>4 Players, 2 Teams</h3>
-              <p>Players sit in alternating team positions. Partners sit across from each other.</p>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <span class="hero-stat-value">4</span>
+              <span class="hero-stat-label">Players</span>
             </div>
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">🃏</div>
-              <h3>13 Cards Each</h3>
-              <p>A standard 52-card deck is dealt equally to all four players.</p>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+              <span class="hero-stat-value">2</span>
+              <span class="hero-stat-label">Teams</span>
             </div>
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">🎯</div>
-              <h3>Follow Suit</h3>
-              <p>You must play a card of the led suit if you have one. If not, you may play any card.</p>
-            </div>
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">👑</div>
-              <h3>Dynamic Trump</h3>
-              <p>The first time a player can't follow suit, their played card's suit becomes trump for the rest of the
-                game.</p>
-            </div>
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">🏆</div>
-              <h3>Collect Mendis</h3>
-              <p>Tens (10s) are called "Mendis" — the team that collects more Mendis wins!</p>
-            </div>
-            <div class="rule-card glass-panel">
-              <div class="rule-icon">⚖️</div>
-              <h3>Tiebreaker</h3>
-              <p>If Mendis are tied, the team with more tricks won takes the match.</p>
+            <div class="hero-stat-divider"></div>
+            <div class="hero-stat">
+              <span class="hero-stat-value">52</span>
+              <span class="hero-stat-label">Cards</span>
             </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Features Section -->
+      <section id="features" class="landing-features">
+        <div class="section-container">
+          <div class="section-header">
+            <h2 class="section-title">Why <span class="text-gradient">MendiCot</span>?</h2>
+            <p class="section-subtitle">A modern take on the beloved Indian classic</p>
+          </div>
+          <div class="features-grid">
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">🌐</div>
+              <h3 class="feature-title">Real-Time Multiplayer</h3>
+              <p class="feature-desc">Play with friends anywhere in the world. Automatic reconnection keeps you in the game.</p>
+            </div>
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">🎨</div>
+              <h3 class="feature-title">Beautiful Themes</h3>
+              <p class="feature-desc">Choose from multiple visual themes. From classic elegance to neon cyber style.</p>
+            </div>
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">⚡</div>
+              <h3 class="feature-title">Fast & Smooth</h3>
+              <p class="feature-desc">Instant card play, real-time score updates, and seamless game flow.</p>
+            </div>
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">🔒</div>
+              <h3 class="feature-title">Private Rooms</h3>
+              <p class="feature-desc">Create a room, share the code with friends. No random matchmaking required.</p>
+            </div>
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">📱</div>
+              <h3 class="feature-title">Play Anywhere</h3>
+              <p class="feature-desc">Works on desktop, tablet, and mobile. Responsive design for all screens.</p>
+            </div>
+            <div class="feature-card glass-panel">
+              <div class="feature-icon">🧠</div>
+              <h3 class="feature-title">Strategic Depth</h3>
+              <p class="feature-desc">Dynamic trump, team coordination, and card counting make every game unique.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How to Play Section -->
+      <section id="how-to-play" class="landing-rules">
+        <div class="section-container">
+          <div class="section-header">
+            <h2 class="section-title">How to <span class="text-gradient">Play</span></h2>
+            <p class="section-subtitle">Master the classic Indian trick-taking game</p>
+          </div>
+          <div class="rules-timeline">
+            <div class="rule-step">
+              <div class="rule-step-number">1</div>
+              <div class="rule-step-content">
+                <h3>Form Teams</h3>
+                <p>4 players split into 2 teams. Partners sit across from each other. Each team names themselves.</p>
+              </div>
+            </div>
+            <div class="rule-step">
+              <div class="rule-step-number">2</div>
+              <div class="rule-step-content">
+                <h3>Deal & Play</h3>
+                <p>13 cards each. Follow the led suit if possible. Highest card of the led suit wins the trick.</p>
+              </div>
+            </div>
+            <div class="rule-step">
+              <div class="rule-step-number">3</div>
+              <div class="rule-step-content">
+                <h3>Dynamic Trump</h3>
+                <p>When you can't follow suit, your played card's suit becomes trump for the rest of the game.</p>
+              </div>
+            </div>
+            <div class="rule-step">
+              <div class="rule-step-number">4</div>
+              <div class="rule-step-content">
+                <h3>Collect Mendis</h3>
+                <p>Tens (10s) are "Mendis" - 4 per deck. The team with more Mendis wins. Tricks are the tiebreaker.</p>
+              </div>
+            </div>
+          </div>
+          <div id="rules-panel" class="rules-panel hidden">
+            <h2>Detailed Rules</h2>
+            <div class="rules-grid">
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">👥</div>
+                <h3>4 Players, 2 Teams</h3>
+                <p>Players sit in alternating team positions. Partners sit across from each other.</p>
+              </div>
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">🃏</div>
+                <h3>13 Cards Each</h3>
+                <p>A standard 52-card deck is dealt equally to all four players.</p>
+              </div>
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">🎯</div>
+                <h3>Follow Suit</h3>
+                <p>You must play a card of the led suit if you have one. If not, you may play any card.</p>
+              </div>
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">👑</div>
+                <h3>Dynamic Trump</h3>
+                <p>The first time a player can't follow suit, their played card's suit becomes trump for the rest of the game.</p>
+              </div>
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">🏆</div>
+                <h3>Collect Mendis</h3>
+                <p>Tens (10s) are called "Mendis" — the team that collects more Mendis wins!</p>
+              </div>
+              <div class="rule-card glass-panel">
+                <div class="rule-icon">⚖️</div>
+                <h3>Tiebreaker</h3>
+                <p>If Mendis are tied, the team with more tricks won takes the match.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CTA Section -->
+      <section class="landing-cta">
+        <div class="cta-bg"></div>
+        <div class="cta-content">
+          <h2 class="cta-title">Ready to Play?</h2>
+          <p class="cta-subtitle">Create a room, invite your friends, and start playing in seconds.</p>
+          <button id="home-play-btn-2" class="btn btn-primary btn-xl">
+            <span class="btn-icon-left">🎮</span>
+            Start Playing
+          </button>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="landing-footer">
+        <div class="footer-content">
+          <div class="footer-brand">
+            <img src="assets/logo.png" class="footer-logo" alt="MendiCot" />
+            <span>MendiCot</span>
+          </div>
+          <p class="footer-text">The classic Indian trick-taking card game, reimagined for the web.</p>
+        </div>
+      </footer>
     </div>
 
     <!-- PAGE: Login -->

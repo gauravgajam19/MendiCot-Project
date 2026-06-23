@@ -1,0 +1,36 @@
+# Render Blueprint for MendiCot
+# https://render.com/docs/blueprint-spec
+
+services:
+  # Web Service - FastAPI Application
+  - type: web
+    name: mendicot-server
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /join
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mendicot-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: mendicot-redis
+          type: redis
+          property: connectionString
+
+  # Managed Redis - for game state caching and reconnect
+  - type: redis
+    name: mendicot-redis
+    plan: starter
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  # Managed PostgreSQL Database
+  - name: mendicot-db
+    databaseName: mendicot
+    user: mendicot

@@ -41,8 +41,6 @@ const JOIN_TIMEOUT_MS = 5000;
  * @param {import('../state.js').GameState} state
  */
 function renderSeats(state) {
-  console.log('[TRACE] E) renderLobby() called');
-
   const players = state.roomPlayers;
   const assignments = state.teamAssignments || {};
   const teamNames = state.teamNames || { team_a: "", team_b: "" };
@@ -50,11 +48,34 @@ function renderSeats(state) {
   const maxPlayers = state.maxPlayers || 4;
   const maxPerTeam = Math.floor(maxPlayers / 2);
 
-  document.getElementById('team-a-display-name').innerHTML = teamNames.team_a + (teamNamesFinalized.team_a ? ' <span title="Finalized" class="team-name-finalized">✅</span>' : '');
-  document.getElementById('team-b-display-name').innerHTML = teamNames.team_b + (teamNamesFinalized.team_b ? ' <span title="Finalized" class="team-name-finalized">✅</span>' : '');
+  // Safely update team display names (avoid XSS)
+  const teamADisplay = document.getElementById('team-a-display-name');
+  const teamBDisplay = document.getElementById('team-b-display-name');
+
+  if (teamADisplay) {
+    teamADisplay.textContent = teamNames.team_a;
+    if (teamNamesFinalized.team_a) {
+      const badge = document.createElement('span');
+      badge.title = 'Finalized';
+      badge.className = 'team-name-finalized';
+      badge.textContent = '✅';
+      teamADisplay.appendChild(badge);
+    }
+  }
+
+  if (teamBDisplay) {
+    teamBDisplay.textContent = teamNames.team_b;
+    if (teamNamesFinalized.team_b) {
+      const badge = document.createElement('span');
+      badge.title = 'Finalized';
+      badge.className = 'team-name-finalized';
+      badge.textContent = '✅';
+      teamBDisplay.appendChild(badge);
+    }
+  }
 
   const myTeam = assignments[state.playerId];
-  
+
   const editA = document.getElementById('team-a-name-edit');
   if (myTeam === 'team_a') {
     editA.classList.remove('hidden');
@@ -81,32 +102,61 @@ function renderSeats(state) {
   const renderTeam = (teamId, teamPlayers) => {
     const slotsContainer = document.getElementById(`${teamId}-slots`);
     if (!slotsContainer) return;
-    
-    let html = '';
+
+    slotsContainer.innerHTML = '';
+
     for (let i = 0; i < maxPerTeam; i++) {
       const playerId = teamPlayers[i] || null;
+      const seatEl = document.createElement('div');
+
       if (playerId) {
         const isHost = playerId === state.hostId;
         const isMe = playerId === state.playerId;
         const isConnected = state.playerStatus[playerId] !== false;
-        html += `
-          <div class="team-seat occupied ${isMe ? 'is-me' : ''} ${!isConnected ? 'disconnected' : ''}">
-            <div class="seat-avatar">${playerId.charAt(0).toUpperCase()}</div>
-            <div class="seat-name">
-              ${playerId} ${isHost ? '<span title="Room Host">👑</span>' : ''} ${!isConnected ? '<span class="offline-badge" title="Disconnected">🔌</span>' : ''}
-            </div>
-          </div>
-        `;
+
+        seatEl.className = `team-seat occupied ${isMe ? 'is-me' : ''} ${!isConnected ? 'disconnected' : ''}`;
+
+        const avatarEl = document.createElement('div');
+        avatarEl.className = 'seat-avatar';
+        avatarEl.textContent = playerId.charAt(0).toUpperCase();
+        seatEl.appendChild(avatarEl);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'seat-name';
+        nameEl.textContent = playerId + ' ';
+
+        if (isHost) {
+          const hostBadge = document.createElement('span');
+          hostBadge.title = 'Room Host';
+          hostBadge.textContent = '👑';
+          nameEl.appendChild(hostBadge);
+        }
+
+        if (!isConnected) {
+          const offlineBadge = document.createElement('span');
+          offlineBadge.className = 'offline-badge';
+          offlineBadge.title = 'Disconnected';
+          offlineBadge.textContent = '🔌';
+          nameEl.appendChild(offlineBadge);
+        }
+
+        seatEl.appendChild(nameEl);
       } else {
-        html += `
-          <div class="team-seat empty">
-            <div class="seat-avatar">?</div>
-            <div class="seat-name">Empty</div>
-          </div>
-        `;
+        seatEl.className = 'team-seat empty';
+
+        const avatarEl = document.createElement('div');
+        avatarEl.className = 'seat-avatar';
+        avatarEl.textContent = '?';
+        seatEl.appendChild(avatarEl);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'seat-name';
+        nameEl.textContent = 'Empty';
+        seatEl.appendChild(nameEl);
       }
+
+      slotsContainer.appendChild(seatEl);
     }
-    slotsContainer.innerHTML = html;
 
     // Update button states
     const btn = document.getElementById(`join-${teamId}-btn`);
@@ -208,7 +258,6 @@ export function init(state, ws, router) {
     btn.addEventListener('click', (e) => {
       const targetTeam = e.target.dataset.team;
       if (targetTeam && targetTeam !== state.teamAssignments?.[state.playerId]) {
-        console.log(`[WAITING] Requesting team switch to ${targetTeam} for room ${state.roomId}`);
         ws.send('SWITCH_TEAM', state.roomId, { target_team: targetTeam });
       }
     });
@@ -238,8 +287,6 @@ export function init(state, ws, router) {
  * Called when the waiting room becomes active.
  */
 export function onEnter(state, _ws, router) {
-  console.log('[WAITING] onEnter — roomId:', state.roomId, 'snapshot:', !!state.roomSnapshot);
-
   // Display room code from snapshot
   if (codeDisplay) {
     codeDisplay.textContent = state.roomId || '—';
@@ -250,13 +297,10 @@ export function onEnter(state, _ws, router) {
 
   // Listen for snapshot changes to re-render seats in real time
   snapshotHandler = () => {
-    console.log('[TRACE] D) waiting-room.js received snapshotchange');
-
     // Snapshot arrived — cancel the safety timeout
     if (joinTimeoutId) {
       clearTimeout(joinTimeoutId);
       joinTimeoutId = null;
-      console.log('[WAITING] Snapshot received, safety timeout cleared');
     }
 
     // Update room code display in case snapshot arrived after page entered
@@ -270,12 +314,10 @@ export function onEnter(state, _ws, router) {
   // Safety timeout: if we entered the waiting room but no snapshot arrives
   // (e.g. the join/create message was dropped), bail back to create-room.
   if (!state.roomSnapshot) {
-    console.log('[WAITING] No snapshot yet — starting safety timeout (%dms)', JOIN_TIMEOUT_MS);
     joinTimeoutId = setTimeout(() => {
       joinTimeoutId = null;
       // Only bail if we still have no snapshot
       if (!state.roomSnapshot) {
-        console.error('[WAITING] Safety timeout: no ROOM_SNAPSHOT received. Navigating back.');
         showToast('Failed to join room — no response from server. Please try again.', 'error');
         router.navigate('create-room');
       }

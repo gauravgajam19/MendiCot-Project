@@ -63,7 +63,6 @@ def serialize_room_snapshot(room, current_player_id: str) -> Dict[str, Any]:
     This is the ONLY state the frontend receives.  It contains everything
     needed to render the full UI: room metadata, player list, and game state.
     """
-    logging.info("[LIVE MENDI TRACKER BROADCAST] Serializing room snapshot with mendi tracker data")
     snapshot = {
         "room_id": room.room_id,
         "game_mode": room.game_mode,

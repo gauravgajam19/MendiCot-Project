@@ -3,10 +3,6 @@
  *
  * Shows a pulsing "Your Turn!" when it's the local player's turn,
  * or "{PlayerName}'s Turn" otherwise.
- *
- * Usage:
- *   initTurnIndicator('turn-indicator');
- *   updateTurnIndicator('p1', 'p1', playersArray);
  */
 
 /** @type {HTMLElement|null} */
@@ -21,15 +17,15 @@ let indicatorEl = null;
  */
 export function initTurnIndicator(containerId) {
   container = document.getElementById(containerId);
-  if (!container) {
-    console.warn(`[TurnIndicator] Container #${containerId} not found`);
-    return;
-  }
+  if (!container) return;
 
   // Create the indicator element once
   indicatorEl = document.createElement('div');
   indicatorEl.className = 'turn-indicator';
-  indicatorEl.innerHTML = '<span class="turn-text"></span>';
+
+  const textSpan = document.createElement('span');
+  textSpan.className = 'turn-text';
+  indicatorEl.appendChild(textSpan);
 
   container.innerHTML = '';
   container.appendChild(indicatorEl);

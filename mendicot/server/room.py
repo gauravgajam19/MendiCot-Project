@@ -42,7 +42,6 @@ class Room:
         self._cleanup_task: Optional[asyncio.Task] = None
         self._abandon_tasks: Dict[str, asyncio.Task] = {}
         self._lock = asyncio.Lock()
-        print(f"DEBUG New Room() object created! room_id={room_id}, memory id={id(self)}")
         logger.info("room created: %s", self.room_id)
 
     # ------------------------------------------------------------------
@@ -51,10 +50,7 @@ class Room:
 
     def _build_snapshot(self, current_player_id: str) -> Dict[str, Any]:
         """Build a per-player ROOM_SNAPSHOT payload."""
-        import json
-        print(f"DEBUG Before building snapshot: room_id={self.room_id}, players={self.player_order}")
         snapshot = serialize_room_snapshot(self, current_player_id)
-        print(f"DEBUG After snapshot built: {json.dumps(snapshot)}")
         return snapshot
 
     async def _broadcast_snapshot(self) -> None:
@@ -63,19 +59,11 @@ class Room:
         Each client receives a snapshot customised for them (e.g. only
         their own hand is visible).
         """
-        import json
-        logger.info("[SENDING GAME STATE]")
-        if hasattr(self, "team_names"):
-            logger.info("team_a_name = %s", self.team_names.get("team_a"))
-            logger.info("team_b_name = %s", self.team_names.get("team_b"))
         dead: List[str] = []
         for player_id, ws in self.connections.items():
             snapshot = self._build_snapshot(player_id)
             msg = ServerMessage(action="ROOM_SNAPSHOT", data=snapshot)
             payload = msg.dict(exclude_none=True)
-            print(f"DEBUG Sending snapshot to player {player_id}")
-            print(f"DEBUG Room object memory id = {id(self)}")
-            print(f"DEBUG Sending to {player_id}:\n{json.dumps(payload)}")
             try:
                 await ws.send_json(payload)
             except Exception as exc:
@@ -96,7 +84,6 @@ class Room:
                 "team_names": getattr(self, "team_names", {"team_a": "Team A", "team_b": "Team B"}),
                 "team_names_finalized": getattr(self, "team_names_finalized", {"team_a": False, "team_b": False}),
             })
-            logger.info("REDIS STATE UPDATED")
         except Exception as exc:
             logger.error("Redis backup failed for room %s: %s", self.room_id, exc)
 
@@ -105,13 +92,9 @@ class Room:
         ws = self.connections.get(player_id)
         if not ws:
             return
-        import json
         snapshot = self._build_snapshot(player_id)
         msg = ServerMessage(action="ROOM_SNAPSHOT", data=snapshot)
         payload = msg.dict(exclude_none=True)
-        print(f"DEBUG Sending snapshot to player {player_id}")
-        print(f"DEBUG Room object memory id = {id(self)}")
-        print(f"DEBUG Sending to {player_id}:\n{json.dumps(payload)}")
         try:
             await ws.send_json(payload)
         except Exception as exc:
@@ -138,13 +121,10 @@ class Room:
                 if self._cleanup_task:
                     self._cleanup_task.cancel()
                     self._cleanup_task = None
-                    logger.info("[ROOM CLEANUP CANCELLED]")
 
                 self.connections[player_id] = websocket
-                logger.info("[PLAYER RECONNECTED SUCCESSFULLY] %s", player_id)
-                if player_id == self.host_id:
-                    logger.info("[HOST RECONNECTED] %s", player_id)
-                
+                logger.info("Player %s reconnected to room %s", player_id, self.room_id)
+
                 await self._broadcast_snapshot()
                 return True
 
@@ -155,20 +135,17 @@ class Room:
             # Add player to ordered list AND connection map atomically.
             self.player_order.append(player_id)
             self.connections[player_id] = websocket
-            
+
             # Auto-assign team if new
             if player_id not in self.team_assignments:
                 team_a_count = sum(1 for t in self.team_assignments.values() if t == "team_a")
                 team_b_count = sum(1 for t in self.team_assignments.values() if t == "team_b")
                 self.team_assignments[player_id] = "team_a" if team_a_count <= team_b_count else "team_b"
-                logger.info("player joined room: %s in room %s, assigned to %s", player_id, self.room_id, self.team_assignments[player_id])
-                # Save to redis
                 asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
-            
+
             # Assign host if none exists
             if self.host_id is None:
                 self.host_id = player_id
-                logger.info("host assigned: %s for room %s", player_id, self.room_id)
 
             logger.info("Player %s joined room %s (%d/%d)",
                         player_id, self.room_id,
@@ -188,19 +165,17 @@ class Room:
             if player_id in self.player_order:
                 self.player_order.remove(player_id)
 
-            logger.info("Player %s left room %s", player_id, self.room_id)
-
             if player_id == self.host_id:
                 if self.player_order:
                     self.host_id = self.player_order[0]
-                    logger.info("host assigned: %s for room %s (reassignment)", self.host_id, self.room_id)
                 else:
                     self.host_id = None
 
             if player_id in self.team_assignments:
                 del self.team_assignments[player_id]
-                logger.info("team assignment removed for %s in room %s", player_id, self.room_id)
                 asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
+
+            logger.info("Player %s left room %s", player_id, self.room_id)
 
             if self.connections:
                 await self._broadcast_snapshot()
@@ -217,22 +192,18 @@ class Room:
         async with self._lock:
             if player_id not in self.player_order:
                 return False
-                
+
             if player_id in self._abandon_tasks:
                 self._abandon_tasks[player_id].cancel()
                 del self._abandon_tasks[player_id]
-                logger.info("[ABANDON TASK CANCELLED] %s reconnected.", player_id)
 
             if self._cleanup_task:
                 self._cleanup_task.cancel()
                 self._cleanup_task = None
-                logger.info("[ROOM CLEANUP CANCELLED]")
 
             self.connections[player_id] = websocket
-            logger.info("[PLAYER RECONNECTED SUCCESSFULLY] %s", player_id)
-            if player_id == self.host_id:
-                logger.info("[HOST RECONNECTED] %s", player_id)
-                
+            logger.info("Player %s reconnected to room %s", player_id, self.room_id)
+
             await self._broadcast_snapshot()
             return True
 
@@ -241,36 +212,31 @@ class Room:
         async with self._lock:
             if player_id in self.connections:
                 self.connections.pop(player_id, None)
-                logger.info("[PLAYER MARKED DISCONNECTED] %s", player_id)
+                logger.info("Player %s disconnected from room %s", player_id, self.room_id)
 
-                if player_id == self.host_id:
-                    logger.info("[HOST TEMPORARILY DISCONNECTED] %s", player_id)
-
-                # Start 5 minute abandoned session cleanup timer
+                # Start 90 second abandoned session cleanup timer
                 if player_id in self._abandon_tasks:
                     self._abandon_tasks[player_id].cancel()
                 self._abandon_tasks[player_id] = asyncio.create_task(self._abandon_player_cleanup(player_id))
-                logger.info("[ABANDON TASK STARTED] 5 min timer for %s", player_id)
 
                 await self._broadcast_snapshot()
 
                 if not self.connections:
-                    logger.info("[ROOM CLEANUP STARTED]")
                     self._cleanup_task = asyncio.create_task(self._room_cleanup())
 
     async def _abandon_player_cleanup(self, player_id: str) -> None:
         """Wait for timeout, then permanently remove player if they haven't reconnected."""
         try:
-            await asyncio.sleep(300) # 5 minutes
-            
+            await asyncio.sleep(90)  # 90 second grace period
+
             # Check if still disconnected
             async with self._lock:
                 if player_id in self.connections:
-                    return # Player reconnected, but task wasn't cancelled properly? Just ignore.
-                    
-            logger.info("[PLAYER PERMANENTLY ABANDONED] Removing ghost player %s from room %s", player_id, self.room_id)
+                    return  # Player reconnected
+
+            logger.info("Player %s abandoned room %s after timeout", player_id, self.room_id)
             await self.remove_player(player_id)
-            
+
         except asyncio.CancelledError:
             pass
 
@@ -285,7 +251,6 @@ class Room:
                     await delete_team_assignments(self.room_id)
                 except Exception as exc:
                     logger.error("Redis cleanup failed for room %s: %s", self.room_id, exc)
-                logger.info("[ROOM DESTROYED AFTER TIMEOUT] %s", self.room_id)
 
     async def handle_action(self, player_id: str, action: str, data: Optional[Dict[str, Any]]) -> None:
         """Handle a game action from a player."""
@@ -306,7 +271,6 @@ class Room:
     # ------------------------------------------------------------------
 
     async def _handle_switch_team(self, player_id: str, data: Optional[Dict[str, Any]]) -> None:
-        logger.info(f"Team switch request received from {player_id} in room {self.room_id} with data {data}")
         if self.engine:
             await self._send_error_by_id(player_id, "Cannot switch teams after game started.")
             return
@@ -328,19 +292,16 @@ class Room:
         target_team_count = sum(1 for t in self.team_assignments.values() if t == target_team)
         max_per_team = self.game_mode // 2
         if target_team_count >= max_per_team:
-            logger.warning("invalid team switch: %s tried to join %s in room %s: team full", player_id, target_team, self.room_id)
             await self._send_error_by_id(player_id, f"{target_team} is full.")
             return
 
         self.team_assignments[player_id] = target_team
-        logger.info("player switched team: %s from %s to %s in room %s", player_id, current_team, target_team, self.room_id)
-        
+        logger.info("Player %s switched to %s in room %s", player_id, target_team, self.room_id)
+
         asyncio.create_task(save_team_assignments(self.room_id, self.team_assignments))
         await self._broadcast_snapshot()
 
     async def _handle_set_team_name(self, player_id: str, data: Optional[Dict[str, Any]]) -> None:
-        logger.info(f"TEAM NAME REQUEST RECEIVED from {player_id} in room {self.room_id} with data {data}")
-        
         if not data or "team" not in data or "team_name" not in data:
             await self._send_error_by_id(player_id, "team and team_name are required.")
             return
@@ -372,8 +333,6 @@ class Room:
             await self._send_error_by_id(player_id, "Team name contains invalid characters.")
             return
 
-        logger.info("TEAM NAME VALIDATED")
-
         if not hasattr(self, "team_names"):
             self.team_names = {"team_a": "Team A", "team_b": "Team B"}
         if not hasattr(self, "team_names_finalized"):
@@ -381,29 +340,14 @@ class Room:
 
         self.team_names[team] = team_name
         self.team_names_finalized[team] = True
-        logger.info("[TEAM NAME UPDATED]")
-        logger.info("%s = %s", team, team_name)
 
         # Save to DB asynchronously
         asyncio.create_task(self._persist_team_names())
 
-        # Sync to Redis by calling _broadcast_snapshot
+        # Broadcast snapshot with updated team names (single message, not duplicated)
         await self._broadcast_snapshot()
-        
-        # Broadcast custom message
-        logger.info("BROADCAST SENT TO PLAYERS")
-        msg = ServerMessage(action="TEAM_NAME_UPDATED", data={
-            "team_a_name": self.team_names["team_a"],
-            "team_b_name": self.team_names["team_b"]
-        })
-        payload = msg.dict(exclude_none=True)
-        for pid, ws in self.connections.items():
-            try:
-                await ws.send_json(payload)
-            except Exception:
-                pass
-        
-        logger.info(f"Player {player_id} changed {team} name to {team_name}")
+
+        logger.info("Player %s changed %s name to %s", player_id, team, team_name)
 
     async def _persist_team_names(self) -> None:
         try:
@@ -411,7 +355,6 @@ class Room:
             from mendicot.db.crud import update_team_names
             async with AsyncSessionLocal() as session:
                 await update_team_names(session, self.room_id, self.team_names["team_a"], self.team_names["team_b"])
-            logger.info("DATABASE UPDATED")
         except Exception as exc:
             logger.error("Failed to update team names in DB: %s", exc)
 
@@ -420,12 +363,6 @@ class Room:
             logger.warning("unauthorized player attempted game start: %s in room %s", player_id, self.room_id)
             await self._send_error_by_id(player_id, "Only the room host can start the game.")
             return
-
-        logger.info("host requested game start: %s in room %s", player_id, self.room_id)
-        logger.info("[GAME STARTING]")
-        if hasattr(self, "team_names"):
-            logger.info("Team A Name = %s", self.team_names.get("team_a"))
-            logger.info("Team B Name = %s", self.team_names.get("team_b"))
 
         if self.engine:
             await self._send_error_by_id(player_id, "Game already started.")
@@ -444,13 +381,11 @@ class Room:
             logger.warning("game start blocked: invalid team configuration in room %s", self.room_id)
             await self._send_error_by_id(player_id, "Teams must be balanced to start.")
             return
-            
+
         if not getattr(self, "team_names_finalized", {}).get("team_a") or not getattr(self, "team_names_finalized", {}).get("team_b"):
             logger.warning("game start blocked: team names not finalized in room %s", self.room_id)
             await self._send_error_by_id(player_id, "Both teams must finalize names before starting.")
             return
-
-        logger.info("team assignment validated for room %s: %s", self.room_id, self.team_assignments)
 
         players = [Player(pid, f"Player {pid}") for pid in self.player_order]
         # Assign chosen teams
@@ -460,10 +395,6 @@ class Room:
         try:
             self.engine = GameEngine(players, team_names=getattr(self, "team_names", None))
             self.engine.start_game()
-            logger.info("[GAME STATE CREATED]")
-            if hasattr(self, "team_names"):
-                logger.info("team_a_name = %s", self.team_names.get("team_a"))
-                logger.info("team_b_name = %s", self.team_names.get("team_b"))
             logger.info("game started successfully in room %s", self.room_id)
             await self._broadcast_snapshot()
         except Exception as exc:

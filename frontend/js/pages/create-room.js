@@ -64,13 +64,10 @@ export function init(state, ws, router) {
       return;
     }
 
-    console.log('[CREATE] Sending CREATE_ROOM for room:', roomCode);
-
     // Server creates the room and sends back a ROOM_SNAPSHOT.
     // No client-side state pre-population.
     const sent = ws.send('CREATE_ROOM', roomCode, { game_mode: 4 });
     if (sent) {
-      console.log('[CREATE] CREATE_ROOM sent successfully, navigating to waiting room');
       router.navigate('waiting');
     } else {
       console.error('[CREATE] CREATE_ROOM send failed — socket dropped the message');

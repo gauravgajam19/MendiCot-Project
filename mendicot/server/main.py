@@ -2,7 +2,6 @@ import logging
 import asyncio
 import os
 import sys
-from typing import Dict, Any
 from pathlib import Path
 
 if sys.platform == 'win32':
@@ -24,6 +23,8 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="MendiCot Multiplayer Server")
 
+# CORS configuration - allow all origins for development
+# In production, this should be restricted
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -39,40 +40,24 @@ from mendicot.db.redis import init_redis, close_redis
 
 @app.on_event("startup")
 async def startup_event():
-    print("STARTING APP")
     logger.info("Starting MendiCot application...")
-    
-    # 1. Database Connection Attempt
-    try:
-        print("CONNECTING DATABASE")
-        logger.info("Attempting database initialization...")
-        await init_db()
-        print("DATABASE CONNECTED")
-        logger.info("Database initialized successfully.")
-    except Exception as e:
-        print(f"DATABASE CONNECTION FAILED: {e}")
-        logger.error(f"Database initialization failed during startup: {e}", exc_info=True)
-        # Do not crash the app; allow startup to proceed
 
-    # 2. Redis Connection Attempt
+    # Database connection
     try:
-        print("CONNECTING REDIS")
-        logger.info("Attempting Redis initialization...")
+        await init_db()
+        logger.info("Database initialized")
+    except Exception as e:
+        logger.error(f"Database initialization failed: {e}")
+
+    # Redis connection
+    try:
         await init_redis()
-        print("REDIS CONNECTED")
-        logger.info("Redis initialized successfully.")
+        logger.info("Redis initialized")
     except Exception as e:
-        print(f"REDIS CONNECTION FAILED: {e}")
-        logger.error(f"Redis initialization failed during startup: {e}", exc_info=True)
-        # Do not crash the app; allow startup to proceed
-        
-    try:
-        manager.start_heartbeat()
-        print("APP STARTED")
-        logger.info("MendiCot application started successfully.")
-    except Exception as e:
-        print(f"HEARTBEAT STARTUP FAILED: {e}")
-        logger.error(f"Failed to start connection manager heartbeat: {e}", exc_info=True)
+        logger.error(f"Redis initialization failed: {e}")
+
+    manager.start_heartbeat()
+    logger.info("MendiCot application started")
 
 @app.on_event("shutdown")
 async def shutdown_event():
@@ -80,43 +65,38 @@ async def shutdown_event():
     try:
         await close_db()
     except Exception as e:
-        logger.error(f"Error closing database: {e}", exc_info=True)
+        logger.error(f"Error closing database: {e}")
     try:
         await close_redis()
     except Exception as e:
-        logger.error(f"Error closing Redis: {e}", exc_info=True)
+        logger.error(f"Error closing Redis: {e}")
 
 
 @app.websocket("/ws/{player_id}")
 async def websocket_endpoint(websocket: WebSocket, player_id: str):
-
-    logger.warning(
-        f"WEBSOCKET CONNECTION ATTEMPT -> player={player_id}, client={websocket.client}"
-    )
-
     await manager.connect(websocket, player_id)
-    
+    logger.info("WebSocket connected: %s", player_id)
+
     try:
         while True:
             data = await websocket.receive_json()
-            logger.info(f"Received payload from {player_id}: {data}")
-            
+
             # Validate input structure using Pydantic
             try:
                 msg = ClientMessage(**data)
             except ValidationError as e:
-                logger.warning(f"Invalid payload rejected from {player_id}: {data} - Error: {e}")
+                logger.warning("Invalid payload from %s: %s", player_id, e)
                 error_resp = ServerMessage(action="ERROR", error=f"Invalid message format: {e}")
                 await websocket.send_json(error_resp.dict(exclude_none=True))
                 continue
-                
+
             await manager.handle_message(player_id, msg.action, {"room_id": msg.room_id, "game_mode": msg.game_mode, **(msg.data or {})})
-            
+
     except WebSocketDisconnect:
-        logger.info(f"WebSocket disconnected for player {player_id}. Heartbeat loop will naturally bypass this closed socket.")
+        logger.info("WebSocket disconnected: %s", player_id)
         await manager.disconnect(player_id, websocket)
     except Exception as e:
-        logger.error(f"Unexpected error for player {player_id}: {e}")
+        logger.error("WebSocket error for %s: %s", player_id, e)
         await manager.disconnect(player_id, websocket)
 
 @app.api_route("/join", methods=["GET", "POST"])
@@ -137,7 +117,6 @@ async def join_endpoint():
     }
 
 # --- Static Frontend Serving ---
-# Resolve frontend directory relative to project root
 _project_root = Path(__file__).resolve().parent.parent.parent
 _frontend_dir = _project_root / "frontend"
 
@@ -146,19 +125,16 @@ if _frontend_dir.is_dir():
     async def serve_index():
         return FileResponse(_frontend_dir / "index.html")
 
-    print("MOUNTING FRONTEND")
     app.mount("/", StaticFiles(directory=str(_frontend_dir)), name="frontend")
-    logger.info(f"Serving frontend from {_frontend_dir}")
+    logger.info("Serving frontend from %s", _frontend_dir)
 else:
     @app.get("/")
     def read_root():
         return {"status": "MendiCot Multiplayer Server is running"}
-    logger.warning(f"Frontend directory not found at {_frontend_dir}. Serving API only.")
+    logger.warning("Frontend directory not found at %s", _frontend_dir)
 
 if __name__ == "__main__":
     import uvicorn
-    # Render sets the PORT environment variable
     port = int(os.environ.get("PORT", 8000))
-    logger.info(f"Starting uvicorn server on port {port}")
     uvicorn.run("mendicot.server.main:app", host="0.0.0.0", port=port, reload=False)
 

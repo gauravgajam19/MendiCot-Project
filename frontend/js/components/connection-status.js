@@ -2,10 +2,6 @@
  * Connection-status badge component for MendiCot.
  *
  * Renders a coloured dot + human-readable status text.
- *
- * Usage:
- *   initConnectionStatus('connection-status-badge');
- *   updateConnectionStatus('CONNECTED');
  */
 
 const STATUS_TEXT = Object.freeze({
@@ -27,18 +23,21 @@ let badgeEl = null;
  */
 export function initConnectionStatus(containerId) {
   container = document.getElementById(containerId);
-  if (!container) {
-    console.warn(`[ConnectionStatus] Container #${containerId} not found`);
-    return;
-  }
+  if (!container) return;
 
   // Build initial badge
   badgeEl = document.createElement('div');
   badgeEl.className = 'connection-badge DISCONNECTED';
-  badgeEl.innerHTML =
-    '<span class="connection-dot"></span>' +
-    '<span class="connection-text">Offline</span>';
 
+  const dot = document.createElement('span');
+  dot.className = 'connection-dot';
+
+  const text = document.createElement('span');
+  text.className = 'connection-text';
+  text.textContent = 'Offline';
+
+  badgeEl.appendChild(dot);
+  badgeEl.appendChild(text);
   container.appendChild(badgeEl);
 }
 

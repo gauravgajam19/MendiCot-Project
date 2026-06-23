@@ -60,12 +60,10 @@ export class GameState extends EventTarget {
    * @param {object} snapshot
    */
   updateFromSnapshot(snapshot) {
-    console.log('[TRACE] B) state.updateFromSnapshot called', snapshot);
     this.roomSnapshot = snapshot;
     if (snapshot && snapshot.room_id) {
       sessionStorage.setItem('roomId', snapshot.room_id);
     }
-    console.log('[TRACE] C) snapshotchange event dispatched');
     this.dispatchEvent(new CustomEvent('snapshotchange', { detail: snapshot }));
   }
 
@@ -92,16 +90,30 @@ export class GameState extends EventTarget {
     this.dispatchEvent(new CustomEvent('snapshotchange', { detail: null }));
   }
 
+  /** Set the room ID (used by profile page leave functionality). */
+  setRoomId(roomId) {
+    if (roomId) {
+      sessionStorage.setItem('roomId', roomId);
+    } else {
+      sessionStorage.removeItem('roomId');
+    }
+  }
+
+  /** Clear room players list (used by profile page leave functionality). */
+  clearRoomPlayers() {
+    // This is a no-op since roomPlayers is derived from roomSnapshot
+    // The method exists for API compatibility
+  }
+
   /** Restore session from sessionStorage on browser refresh. */
   restoreSession() {
     const savedId = sessionStorage.getItem('playerId');
     const savedName = sessionStorage.getItem('playerName');
-    
+
     if (savedId && savedName) {
       this.playerId = savedId;
       this.playerName = savedName;
       this.dispatchEvent(new CustomEvent('playerchange', { detail: { id: savedId, name: savedName } }));
-      console.log('[SESSION RESTORED] Player ID:', savedId);
       return true;
     }
     return false;

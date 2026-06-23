@@ -1,61 +1,73 @@
 /**
- * home.js — Home page module
+ * home.js — Home page module (Landing Page)
  *
- * DOM elements:
- *   #home-play-btn   – navigates to create-room (logged in) or login
- *   #home-rules-btn  – toggles the rules panel visibility
- *   #rules-panel     – collapsible rules section
+ * Handles the landing page with hero section, features, and how-to-play.
  */
 
-/** @type {HTMLButtonElement} */
-let playBtn;
-/** @type {HTMLButtonElement} */
-let rulesBtn;
 /** @type {HTMLElement} */
 let rulesPanel;
 
 /**
+ * Handle play button clicks - navigate to login or create-room.
+ */
+function handlePlayClick(state, router) {
+  if (state.playerId) {
+    router.navigate('create-room');
+  } else {
+    router.navigate('login');
+  }
+}
+
+/**
  * Called once on startup. Wires button click handlers.
- * @param {import('../state.js').GameState} state
- * @param {import('../ws.js').WebSocketClient} ws
- * @param {import('../router.js').Router} router
  */
 export function init(state, ws, router) {
-  playBtn    = document.getElementById('home-play-btn');
-  rulesBtn   = document.getElementById('home-rules-btn');
   rulesPanel = document.getElementById('rules-panel');
 
-  playBtn.addEventListener('click', () => {
-    if (state.playerId) {
-      router.navigate('create-room');
-    } else {
-      router.navigate('login');
-    }
-  });
+  // Hero play button
+  const playBtn = document.getElementById('home-play-btn');
+  if (playBtn) {
+    playBtn.addEventListener('click', () => handlePlayClick(state, router));
+  }
 
-  rulesBtn.addEventListener('click', () => {
-    rulesPanel.classList.toggle('hidden');
+  // Header play button
+  const landingPlayBtn = document.getElementById('landing-play-btn');
+  if (landingPlayBtn) {
+    landingPlayBtn.addEventListener('click', () => handlePlayClick(state, router));
+  }
+
+  // CTA play button
+  const playBtn2 = document.getElementById('home-play-btn-2');
+  if (playBtn2) {
+    playBtn2.addEventListener('click', () => handlePlayClick(state, router));
+  }
+
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', (e) => {
+      const targetId = anchor.getAttribute('href').slice(1);
+      const target = document.getElementById(targetId);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   });
 }
 
 /**
  * Called every time the home page becomes the active page.
- * @param {import('../state.js').GameState} _state
- * @param {import('../ws.js').WebSocketClient} _ws
- * @param {import('../router.js').Router} _router
  */
 export function onEnter(_state, _ws, _router) {
-  // Nothing special needed on re-entry
+  // Scroll to top on enter
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /**
  * Called when navigating away from the home page.
- * @param {import('../state.js').GameState} _state
- * @param {import('../ws.js').WebSocketClient} _ws
- * @param {import('../router.js').Router} _router
  */
 export function onLeave(_state, _ws, _router) {
-  // Collapse the rules panel when leaving so it starts closed next visit
+  // Collapse the rules panel when leaving
   if (rulesPanel && !rulesPanel.classList.contains('hidden')) {
     rulesPanel.classList.add('hidden');
   }

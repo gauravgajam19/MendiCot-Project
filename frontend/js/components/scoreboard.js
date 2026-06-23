@@ -1,14 +1,10 @@
 /**
  * Scoreboard component for MendiCot.
  *
- * Renders two team rows with tricks won and mendicots won.
- * Highlights the player's own team.
- *
- * Usage:
- *   initScoreboard('scoreboard');
- *   updateScoreboard(teamsArray, 'team_a');
+ * Compact esports-style scoreboard with suit symbols.
  */
 import { getSuitSymbol } from './suit-renderer.js';
+
 /** @type {HTMLElement|null} */
 let container = null;
 
@@ -18,13 +14,10 @@ let container = null;
  */
 export function initScoreboard(containerId) {
   container = document.getElementById(containerId);
-  if (!container) {
-    console.warn(`[Scoreboard] Container #${containerId} not found`);
-  }
 }
 
 /**
- * Re-render the scoreboard.
+ * Re-render the scoreboard with compact esports style.
  *
  * @param {Array<{
  *   team_id: string,
@@ -41,7 +34,7 @@ export function updateScoreboard(teams, myTeamId) {
   container.innerHTML = '';
 
   if (!teams || teams.length === 0) {
-    container.innerHTML = '<div class="scoreboard-empty">No team data</div>';
+    container.innerHTML = '<div class="scoreboard-empty">—</div>';
     return;
   }
 
@@ -51,38 +44,59 @@ export function updateScoreboard(teams, myTeamId) {
     const teamEl = document.createElement('div');
     teamEl.className = `scoreboard-team${isMyTeam ? ' my-team' : ''}`;
 
-    const mendiSuitsHtml = (team.collected_mendi_cards || []).map(card => {
-        const suit = card.suit ? card.suit.toLowerCase() : '';
-        const symbol = getSuitSymbol(card.suit);
-        return `<span class="mendi-tracker-icon suit-${suit}">${symbol}</span>`;
-    }).join('');
+    // Build mendi suits icons
+    const mendiSuits = (team.collected_mendi_cards || []).map(card => {
+      const suit = card.suit ? card.suit.toLowerCase() : '';
+      const symbol = getSuitSymbol(card.suit);
+      const span = document.createElement('span');
+      span.className = `mendi-icon suit-${suit}`;
+      span.textContent = symbol;
+      return span;
+    });
 
-    const mendiCount = team.mendicots_won ?? 0;
+    const mName = document.createElement('span');
+    mName.className = 'sb-team-name';
+    mName.textContent = team.name || team.team_id;
 
-    teamEl.innerHTML = `
-      <span class="team-name">${escapeHtml(team.name)}</span>
-      <div class="score-row">
-        <span class="score-label">Tricks</span>
-        <span class="score-value">${team.tricks_won ?? 0}</span>
-      </div>
-      <div class="mendi-premium-tracker">
-        <div class="mendi-tracker-divider"></div>
-        <div class="mendi-tracker-title">MENDIS COLLECTED</div>
-        <div class="mendi-tracker-count">[ ${mendiCount} ]</div>
-        ${mendiSuitsHtml ? `<div class="mendi-tracker-suits">${mendiSuitsHtml}</div>` : ''}
-        <div class="mendi-tracker-divider"></div>
-      </div>`;
+    const mStats = document.createElement('div');
+    mStats.className = 'sb-stats';
+
+    // Tricks row
+    const tricksRow = document.createElement('div');
+    tricksRow.className = 'sb-stat';
+    const tricksLabel = document.createElement('span');
+    tricksLabel.className = 'sb-stat-label';
+    tricksLabel.textContent = 'T';
+    const tricksVal = document.createElement('span');
+    tricksVal.className = 'sb-stat-val';
+    tricksVal.textContent = team.tricks_won ?? 0;
+    tricksRow.appendChild(tricksLabel);
+    tricksRow.appendChild(tricksVal);
+
+    // Mendis row
+    const mendiRow = document.createElement('div');
+    mendiRow.className = 'sb-stat';
+    const mendiLabel = document.createElement('span');
+    mendiLabel.className = 'sb-stat-label';
+    mendiLabel.textContent = 'M';
+    const mendiVal = document.createElement('span');
+    mendiVal.className = 'sb-stat-val';
+    mendiVal.textContent = team.mendicots_won ?? 0;
+    mendiRow.appendChild(mendiLabel);
+    mendiRow.appendChild(mendiVal);
+
+    // Mendi suits collected
+    const suitsRow = document.createElement('div');
+    suitsRow.className = 'sb-mendi-suits';
+    mendiSuits.forEach(s => suitsRow.appendChild(s));
+
+    mStats.appendChild(tricksRow);
+    mStats.appendChild(mendiRow);
+
+    teamEl.appendChild(mName);
+    teamEl.appendChild(mStats);
+    teamEl.appendChild(suitsRow);
 
     container.appendChild(teamEl);
   }
-}
-
-/* -------------------------------------------------------------------- */
-/*  Helpers                                                             */
-/* -------------------------------------------------------------------- */
-
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
 }

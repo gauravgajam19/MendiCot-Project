@@ -98,16 +98,38 @@ export function createCard(cardData, options = {}) {
   const front = document.createElement('div');
   front.className = 'card-front';
 
-  front.innerHTML = `
-    <div class="card-corner top-left">
-      <span class="card-rank">${rankDisplay}</span>
-      <span class="card-suit-symbol">${suitSymbol}</span>
-    </div>
-    <div class="card-center-suit">${suitSymbol}</div>
-    <div class="card-corner bottom-right">
-      <span class="card-rank">${rankDisplay}</span>
-      <span class="card-suit-symbol">${suitSymbol}</span>
-    </div>`;
+  // Top-left corner
+  const cornerTL = document.createElement('div');
+  cornerTL.className = 'card-corner top-left';
+  const rankSpanTL = document.createElement('span');
+  rankSpanTL.className = 'card-rank';
+  rankSpanTL.textContent = rankDisplay;
+  const suitSpanTL = document.createElement('span');
+  suitSpanTL.className = 'card-suit-symbol';
+  suitSpanTL.textContent = suitSymbol;
+  cornerTL.appendChild(rankSpanTL);
+  cornerTL.appendChild(suitSpanTL);
+
+  // Center suit
+  const centerSuit = document.createElement('div');
+  centerSuit.className = 'card-center-suit';
+  centerSuit.textContent = suitSymbol;
+
+  // Bottom-right corner
+  const cornerBR = document.createElement('div');
+  cornerBR.className = 'card-corner bottom-right';
+  const rankSpanBR = document.createElement('span');
+  rankSpanBR.className = 'card-rank';
+  rankSpanBR.textContent = rankDisplay;
+  const suitSpanBR = document.createElement('span');
+  suitSpanBR.className = 'card-suit-symbol';
+  suitSpanBR.textContent = suitSymbol;
+  cornerBR.appendChild(rankSpanBR);
+  cornerBR.appendChild(suitSpanBR);
+
+  front.appendChild(cornerTL);
+  front.appendChild(centerSuit);
+  front.appendChild(cornerBR);
 
   // ---- Back face ----
   const back = document.createElement('div');

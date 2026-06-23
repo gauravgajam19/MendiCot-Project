@@ -44,6 +44,9 @@ const ws     = new GameWebSocket();
 const state  = new GameState();
 const router = new Router();
 
+/** @type {number|null} Reconnect timeout ID for cleanup */
+let reconnectTimeoutId = null;
+
 /* -------------------------------------------------------------------- */
 /*  Page lifecycle map                                                   */
 /* -------------------------------------------------------------------- */
@@ -77,7 +80,6 @@ router.onNavigate((pageName) => {
 /* -------------------------------------------------------------------- */
 
 ws.on('ROOM_SNAPSHOT', (data) => {
-  console.log('[TRACE] A) ROOM_SNAPSHOT received', data);
   const prevStatus  = state.status;
   const prevPlayers = [...state.roomPlayers];
 
@@ -89,11 +91,9 @@ ws.on('ROOM_SNAPSHOT', (data) => {
     if (prevStatus !== null) {
       showToast('Game started!', 'success', 3000);
     } else {
-      console.log('[RECONNECT SUCCESS] Restored active game UI.');
       showToast('Reconnected to game!', 'success', 3000);
     }
   } else if (data.status === 'waiting' && prevStatus === null) {
-    console.log('[RECONNECT SUCCESS] Restored waiting lobby UI.');
     router.navigate('waiting');
   }
 
@@ -118,7 +118,7 @@ ws.on('ERROR', (data) => {
       message.includes('Room no longer exists') || 
       message.includes('You are not a member') ||
       message.includes('room_id is required for RECONNECT')) {
-    console.warn('[RECONNECT FAILED] Server rejected session. Clearing local state.');
+    console.warn('[WS] Server rejected session. Clearing local state.');
     ws.disconnect(); // Stop reconnect loops
     state.reset();   // Wipes in-memory and sessionStorage
     router.navigate('home');
@@ -132,12 +132,18 @@ ws.on('TEAM_NAME_UPDATED', (data) => {
 ws.onStatusChange((status) => {
   state.setConnectionStatus(status);
 
+  // Clear any pending reconnect timeout
+  if (reconnectTimeoutId !== null) {
+    clearTimeout(reconnectTimeoutId);
+    reconnectTimeoutId = null;
+  }
+
   // On reconnect, rejoin the room if we were in one
   if (status === 'CONNECTED') {
     const savedRoomId = sessionStorage.getItem('roomId') || state.roomId;
     if (savedRoomId) {
-      console.log('[RECONNECT ATTEMPT] Delaying 500ms before RECONNECT payload to prevent race conditions.');
-      setTimeout(() => {
+      reconnectTimeoutId = setTimeout(() => {
+        reconnectTimeoutId = null;
         ws.send('RECONNECT', savedRoomId);
       }, 500);
     }

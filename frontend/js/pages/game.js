@@ -84,9 +84,9 @@ function getSeatPosition(playerId, seatMap) {
  */
 function renderOpponentSeat(player, nameEl, countEl, handEl, seatEl, currentTurnId, state) {
   if (!player) {
-    if (nameEl)  nameEl.innerHTML  = '';
+    if (nameEl)  nameEl.textContent = '';
     if (countEl) countEl.textContent = '';
-    if (handEl)  handEl.innerHTML    = '';
+    if (handEl)  handEl.innerHTML = '';
     if (seatEl) {
       seatEl.classList.remove('active-turn');
       seatEl.classList.remove('disconnected');
@@ -96,7 +96,13 @@ function renderOpponentSeat(player, nameEl, countEl, handEl, seatEl, currentTurn
 
   if (nameEl) {
     const isConnected = state.playerStatus[player.player_id] !== false;
-    nameEl.innerHTML = `${player.player_id} ${!isConnected ? '<span title="Disconnected">🔌</span>' : ''}`;
+    nameEl.textContent = player.player_id + ' ';
+    if (!isConnected) {
+      const discBadge = document.createElement('span');
+      discBadge.title = 'Disconnected';
+      discBadge.textContent = '🔌';
+      nameEl.appendChild(discBadge);
+    }
   }
 
   const cardCount = player.hand_size ?? 0;
@@ -250,20 +256,39 @@ function renderGameOver(state) {
       const isMyTeam = team.team_id === myTeamId;
       if (isMyTeam) row.classList.add('my-team');
 
-      const mendiSuitsHtml = (team.collected_mendi_cards || []).map(card => {
-        const suit = card.suit ? card.suit.toLowerCase() : '';
-        const symbol = getSuitSymbol(card.suit);
-        return `<span class="mendi-tracker-icon suit-${suit}">${symbol}</span>`;
-      }).join(' ');
+      const nameEl = document.createElement('span');
+      nameEl.className = 'team-name';
+      nameEl.textContent = team.name || team.team_id;
 
-      row.innerHTML = `
-        <span class="team-name">${team.name || team.team_id}</span>
-        <span class="team-tricks">Tricks: ${team.tricks_won ?? 0}</span>
-        <span class="team-mendicots">
-          Mendicots: ${team.mendicots_won ?? 0}
-          ${mendiSuitsHtml ? `<span class="mendi-tracker" style="margin-left: 8px; font-size: 0.9em;">${mendiSuitsHtml}</span>` : ''}
-        </span>
-      `;
+      const tricksEl = document.createElement('span');
+      tricksEl.className = 'team-tricks';
+      tricksEl.textContent = `Tricks: ${team.tricks_won ?? 0}`;
+
+      const mendiEl = document.createElement('span');
+      mendiEl.className = 'team-mendicots';
+      mendiEl.textContent = `Mendicots: ${team.mendicots_won ?? 0} `;
+
+      // Mendi suit icons
+      const mendiCards = team.collected_mendi_cards || [];
+      if (mendiCards.length > 0) {
+        const trackerEl = document.createElement('span');
+        trackerEl.className = 'mendi-tracker';
+        trackerEl.style.marginLeft = '8px';
+        trackerEl.style.fontSize = '0.9em';
+        for (const card of mendiCards) {
+          const suit = card.suit ? card.suit.toLowerCase() : '';
+          const symbol = getSuitSymbol(card.suit);
+          const iconEl = document.createElement('span');
+          iconEl.className = `mendi-tracker-icon suit-${suit}`;
+          iconEl.textContent = symbol;
+          trackerEl.appendChild(iconEl);
+        }
+        mendiEl.appendChild(trackerEl);
+      }
+
+      row.appendChild(nameEl);
+      row.appendChild(tricksEl);
+      row.appendChild(mendiEl);
       gameOverScores.appendChild(row);
     }
   }
@@ -406,8 +431,14 @@ export function onEnter(state, ws, _router) {
 /**
  * Called when navigating away from the game page.
  */
-export function onLeave(_state, _ws, _router) {
+export function onLeave(state, _ws, _router) {
   // Stop the timer
   resetTimer();
   prevTurnPlayerId = null;
+
+  // Remove event listener to prevent memory leak
+  if (stateChangeHandler) {
+    state.removeEventListener('snapshotchange', stateChangeHandler);
+    stateChangeHandler = null;
+  }
 }
